@@ -19,6 +19,11 @@ on:
         type: choice
         options: [sample, all]
         default: sample
+      method:
+        description: 'cross_lingual (recommended for single words) or zero_shot; compare makes both (sample only)'
+        type: choice
+        options: [cross_lingual, zero_shot, compare]
+        default: cross_lingual
 
 permissions:
   contents: read
@@ -87,32 +92,39 @@ jobs:
 
       - name: Make the clips
         working-directory: ${{ runner.temp }}/cosyvoice
-        run: python "$GITHUB_WORKSPACE/scripts/build-audio/synthesize.py" "$RUNNER_TEMP/clips.json" "$RUNNER_TEMP/out" "$RUNNER_TEMP/model"
+        run: |
+          for m in ${{ inputs.method == 'compare' && 'cross_lingual zero_shot' || inputs.method }}; do
+            python "$GITHUB_WORKSPACE/scripts/build-audio/synthesize.py" "$RUNNER_TEMP/clips.json" "$RUNNER_TEMP/out-$m" "$RUNNER_TEMP/model" "$m"
+          done
 
       - name: Check the clips (speech recognition, pitch, length)
-        run: python "$GITHUB_WORKSPACE/scripts/build-audio/verify.py" "$RUNNER_TEMP/clips.json" "$RUNNER_TEMP/out" "$RUNNER_TEMP/report.json"
+        run: |
+          for m in ${{ inputs.method == 'compare' && 'cross_lingual zero_shot' || inputs.method }}; do
+            python "$GITHUB_WORKSPACE/scripts/build-audio/verify.py" "$RUNNER_TEMP/clips.json" "$RUNNER_TEMP/out-$m" "$RUNNER_TEMP/report-$m.json" medium "$RUNNER_TEMP/cosyvoice/asset/zero_shot_prompt.wav"
+          done
 
       - name: Pack the clips for the app
         run: |
+          M=${{ inputs.method == 'compare' && 'cross_lingual' || inputs.method }}
           cat > "$RUNNER_TEMP/provenance.json" <<EOF
           {
             "provider": "Fun-CosyVoice 3 (FunAudioLLM), Apache-2.0",
             "model": "$MODEL_REPO@$MODEL_REVISION",
             "code": "FunAudioLLM/CosyVoice@$COSYVOICE_COMMIT",
             "voice": "CosyVoice's own reference voice (asset/zero_shot_prompt.wav, Apache-2.0)",
-            "method": "Each clip spoken in its HSK 3.0 syllabus reading; readings forced with pinyin where a character could be read another way. Speed 0.9.",
+            "method": "$M. Each clip spoken in its HSK 3.0 syllabus reading; readings forced with pinyin where a character could be read another way. Speed 0.9.",
             "generated": "$(date -u +%Y-%m-%d)",
             "workflowRun": "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID",
             "scope": "${{ inputs.scope }}"
           }
           EOF
-          node scripts/build-audio/pack.mjs "$RUNNER_TEMP/clips.json" "$RUNNER_TEMP/out" "$RUNNER_TEMP/provenance.json" "$RUNNER_TEMP/pack"
-          cp "$RUNNER_TEMP/report.json" "$RUNNER_TEMP/clips.json" "$RUNNER_TEMP/pip-freeze.txt" "$RUNNER_TEMP/model-files.sha256" "$RUNNER_TEMP/pack/"
-          mkdir -p "$RUNNER_TEMP/pack/listen" && cp "$RUNNER_TEMP"/out/*.mp3 "$RUNNER_TEMP/pack/listen/"
+          node scripts/build-audio/pack.mjs "$RUNNER_TEMP/clips.json" "$RUNNER_TEMP/out-$M" "$RUNNER_TEMP/provenance.json" "$RUNNER_TEMP/pack"
+          cp "$RUNNER_TEMP"/report-*.json "$RUNNER_TEMP/clips.json" "$RUNNER_TEMP/pip-freeze.txt" "$RUNNER_TEMP/model-files.sha256" "$RUNNER_TEMP/pack/"
+          for d in "$RUNNER_TEMP"/out-*; do mkdir -p "$RUNNER_TEMP/pack/listen/$(basename "$d")" && cp "$d"/*.mp3 "$RUNNER_TEMP/pack/listen/$(basename "$d")/"; done
 
       - name: Upload the results
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: pronunciation-audio-${{ inputs.scope }}
+          name: pronunciation-audio-${{ inputs.scope }}-${{ inputs.method }}
           path: ${{ runner.temp }}/pack
           retention-days: 30

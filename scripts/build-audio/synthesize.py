@@ -4,7 +4,13 @@ Runs on GitHub's machine, inside a checkout of FunAudioLLM/CosyVoice. Makes one 
 clips.json with Fun-CosyVoice 3, speaking in the project's own female reference voice
 (asset/zero_shot_prompt.wav, part of the Apache-2.0 CosyVoice repository), and saves trimmed MP3s.
 
-Usage: python synthesize.py clips.json out_dir model_dir
+Two ways to make a clip (the method argument):
+ - cross_lingual (default): the reference recording gives only the voice. Best for single words,
+   because the model doesn't compare the word's length with the reference sentence.
+ - zero_shot: the reference recording and its words are both given. Meant for sentences; with a
+   single word the model warns the text is "too short than prompt text".
+
+Usage: python synthesize.py clips.json out_dir model_dir [cross_lingual|zero_shot]
 """
 import json
 import os
@@ -25,6 +31,8 @@ PROMPT_TEXT = 'You are a helpful assistant.<|endofprompt|>希望你以后能够�
 SPEED = 0.9  # a little slower than normal speech, for learners
 
 clips_file, out_dir, model_dir = sys.argv[1:4]
+METHOD = sys.argv[4] if len(sys.argv) > 4 else 'cross_lingual'
+SYSTEM = 'You are a helpful assistant.<|endofprompt|>'
 clips = json.load(open(clips_file, encoding='utf-8'))
 os.makedirs(out_dir, exist_ok=True)
 model = AutoModel(model_dir=model_dir)
@@ -33,7 +41,11 @@ for n, clip in enumerate(clips):
     # Same seed for every clip, so a re-run gives the same voice and timing.
     torch.manual_seed(20261203)
     text = clip['voice']['text'] + '。'
-    pieces = [j['tts_speech'] for j in model.inference_zero_shot(text, PROMPT_TEXT, PROMPT_WAV, stream=False, speed=SPEED)]
+    if METHOD == 'zero_shot':
+        results = model.inference_zero_shot(text, PROMPT_TEXT, PROMPT_WAV, stream=False, speed=SPEED)
+    else:
+        results = model.inference_cross_lingual(SYSTEM + text, PROMPT_WAV, stream=False, speed=SPEED)
+    pieces = [j['tts_speech'] for j in results]
     speech = torch.cat(pieces, dim=1)
     wav = os.path.join(out_dir, f'{n:04d}.wav')
     mp3 = os.path.join(out_dir, f'{n:04d}.mp3')
