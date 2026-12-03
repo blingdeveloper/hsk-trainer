@@ -65,3 +65,24 @@ describe('Dictionary (real CC-CEDICT pack)', () => {
     expect(dict.meta.licence).toBe('CC BY-SA 4.0');
   });
 });
+
+describe('the HSK sense comes first where CC-CEDICT has several entries for one reading', () => {
+  // Hand-reviewed corrections in scripts/build-data/build-all.mjs (HSK_SENSE).
+  it.each([
+    ['后', 'hòu', /back|after|behind/],
+    ['家', 'jiā', /home/],
+    ['岁', 'suì', /years/],
+    ['考', 'kǎo', /check|test|exam/],
+    ['药', 'yào', /medicine/],
+    ['周', 'zhōu', /week/],
+  ])('%s %s', (word, pinyin, meaning) => {
+    const first = dict.lookup(word)[0];
+    expect(first.pinyin).toBe(pinyin);
+    expect(first.definitions.join('; ')).toMatch(meaning);
+  });
+
+  it('只 zhī is the measure word for animals', () => {
+    const zhi = dict.lookup('只').find((e) => e.pinyin === 'zhī' && e.hskReading)!;
+    expect(zhi.definitions.join('; ')).toMatch(/classifier for birds and certain animals/);
+  });
+});

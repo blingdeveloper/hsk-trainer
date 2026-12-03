@@ -71,6 +71,23 @@ A mistake, a backup or a test failure that names an id points straight to the fi
 - **Exam format:** CTI's official sample papers HSK（一级）样卷 and HSK（二级）样卷 (2026). These set the question types, part order, number of questions and timing. Third-party summaries are not used.
 - **Pinyin and meanings:** CC-CEDICT. Where a character has several readings, the build marks the one the syllabus uses.
 
+**Readings and meanings of official words:**
+- **Pinyin shown exactly as the syllabus writes it,** including its tones (学生 xuéshēng, 一下 yíxià, 谁 shéi/shuí). Each character's syllable is taken from that pinyin.
+- **The dictionary meaning shown is the entry for that exact reading,** preferring the one the build marks as the HSK sense.
+- **Hand-reviewed corrections.** Where CC-CEDICT has several entries for one reading, every HSK 1–2 word was checked by hand (2026-12-03). The build's `HSK_SENSE` list fixes the 7 where the first entry wasn't the HSK meaning:
+
+  | Word | Wrong first entry | HSK meaning |
+  | --- | --- | --- |
+  | 后 | "empress" | back, after |
+  | 家 | "used in 傢伙" | home |
+  | 岁 | variant of 歲 | years of age |
+  | 只 zhī | "grain…" | measure word for animals |
+  | 考 | "to beat" | to test |
+  | 药 | "leaf of the iris" | medicine |
+  | 周 | "to make a circuit" | week |
+
+  `tests/unit/dictionary.test.ts` keeps them fixed.
+
 **What the tests enforce on every question** (`tests/unit/content.test.ts`, `tests/unit/pinyin-content.test.ts`):
 1. **Level-only Chinese:** only characters from the level's syllabus lists, plus the characters of the level's syllabus words. The only exceptions are a few names (王, 李, 北京) and the radicals offered in Writing Part 1.
 2. **Pinyin:**

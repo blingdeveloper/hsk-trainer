@@ -1,10 +1,9 @@
 import type { Dictionary, DictionaryEntry } from '../features/dictionary/dictionary';
 import { definitionText } from '../features/dictionary/format';
-import { wordPinyin } from '../lib/pinyin';
 import type { OfficialWord } from './writingChars';
 
 export interface WritingWord extends OfficialWord {
-  /** Pinyin as textbooks write it, from the syllabus reading (xuésheng, yíxià). */
+  /** Pinyin exactly as the syllabus writes it (xuéshēng, shéi/shuí). */
   display: string;
   /** One tone-marked syllable per character, for each character's reading in this word. */
   syllables: string[];
@@ -14,11 +13,41 @@ export interface WritingWord extends OfficialWord {
 
 const toneless = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-zü]/g, '');
 
-/** The dictionary entry that matches the syllabus pinyin of a word (要 yào, not yāo). */
+const exact = (s: string) => s.normalize('NFC').toLowerCase().replace(/[\s'’·\-]/g, '');
+
+/**
+ * The dictionary entry for the syllabus reading of a word: the same pinyin with the same tones
+ * first (只 zhī, the measure word, not zhǐ "only"), then the same syllables ignoring tones.
+ */
 export function syllabusEntry(dict: Dictionary, word: string, pinyin: string): DictionaryEntry | undefined {
-  const want = toneless(pinyin.split('/')[0]);
+  const first = pinyin.split('/')[0];
   const entries = dict.lookup(word);
-  return entries.find((e) => e.hskReading && toneless(e.pinyin) === want) ?? entries.find((e) => toneless(e.pinyin) === want) ?? entries[0];
+  return (
+    entries.find((e) => e.hskReading && exact(e.pinyin) === exact(first)) ??
+    entries.find((e) => exact(e.pinyin) === exact(first)) ??
+    entries.find((e) => e.hskReading && toneless(e.pinyin) === toneless(first)) ??
+    entries.find((e) => toneless(e.pinyin) === toneless(first)) ??
+    entries[0]
+  );
+}
+
+/**
+ * Splits the syllabus pinyin into one syllable per character, using the dictionary's syllables
+ * only to find where each one ends: "xuéshēng" → ["xué", "shēng"] (the dictionary has "xué sheng").
+ * Tone marks are kept exactly as the syllabus writes them.
+ */
+function splitSyllabusPinyin(pinyin: string, guide: string[]): string[] | undefined {
+  const letters = [...pinyin.split('/')[0].normalize('NFC').replace(/[\s'’·\-]/g, '')];
+  const out: string[] = [];
+  let at = 0;
+  for (const g of guide) {
+    const len = [...toneless(g)].length;
+    const piece = letters.slice(at, at + len).join('');
+    if (toneless(piece) !== toneless(g)) return undefined;
+    out.push(piece);
+    at += len;
+  }
+  return at === letters.length ? out : undefined;
 }
 
 /** Part-of-speech abbreviations used in the syllabus, in English. */
@@ -52,11 +81,12 @@ export function posInEnglish(pos: string): string {
 export function officialWritingWords(dict: Dictionary, words: OfficialWord[]): WritingWord[] {
   return words.map((w) => {
     const entry = syllabusEntry(dict, w.word, w.pinyin);
-    const syllables = entry ? entry.pinyin.split(' ') : [];
+    const syllables = (entry && splitSyllabusPinyin(w.pinyin, entry.pinyin.split(' '))) ?? [...w.word].map(() => '');
     return {
       ...w,
-      display: entry ? wordPinyin(w.word, entry.pinyin) : w.pinyin,
-      syllables: syllables.length === [...w.word].length ? syllables : [...w.word].map(() => ''),
+      // The pinyin exactly as the syllabus gives it.
+      display: w.pinyin,
+      syllables,
       meaning: (entry?.definitions ?? [])
         .filter((d) => !d.startsWith('CL:'))
         .slice(0, 3)
@@ -69,7 +99,13 @@ export function officialWritingWords(dict: Dictionary, words: OfficialWord[]): W
 /** Meaning of one character as used in a word: the entry whose reading matches its syllable there. */
 export function characterSense(dict: Dictionary, char: string, syllable: string): { pinyin: string; meaning: string } | undefined {
   const entries = dict.lookup(char);
-  const e = entries.find((x) => x.pinyin.toLowerCase() === syllable.toLowerCase()) ?? entries.find((x) => toneless(x.pinyin) === toneless(syllable)) ?? entries[0];
+  const same = (x: DictionaryEntry) => x.pinyin.toLowerCase() === syllable.toLowerCase();
+  const e =
+    entries.find((x) => x.hskReading && same(x)) ??
+    entries.find(same) ??
+    entries.find((x) => x.hskReading && toneless(x.pinyin) === toneless(syllable)) ??
+    entries.find((x) => toneless(x.pinyin) === toneless(syllable)) ??
+    entries[0];
   if (!e) return undefined;
   const defs = e.definitions.filter((d) => !d.startsWith('CL:') && !/^(old |archaic )?variant of|^see |^surname /i.test(d));
   return { pinyin: e.pinyin, meaning: defs.slice(0, 3).map(definitionText).join('; ') };

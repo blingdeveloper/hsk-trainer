@@ -48,8 +48,19 @@ describe('the official HSK 1–2 word list', () => {
       expect(toneless(w.syllables.join('')), `#${w.n} ${w.word}`).toBe(toneless(w.pinyin.split('/')[0]));
       expect(w.meaning.length, `#${w.n} ${w.word}`).toBeGreaterThan(1);
     }
-    expect(words.find((w) => w.word === '学生')!.display).toBe('xuésheng');
-    expect(words.find((w) => w.word === '要')!.display).toBe('yào');
+    // The pinyin shown is exactly the syllabus pinyin, and the per-character syllables keep its tones.
+    for (const w of words) {
+      expect(w.display, `#${w.n}`).toBe(w.pinyin);
+      expect(w.syllables.join(''), `#${w.n} ${w.word}`).toBe(w.pinyin.split('/')[0].normalize('NFC').replace(/[\s'’·\-]/g, ''));
+    }
+    const find = (n: number) => words[n - 1];
+    expect(find(248)).toMatchObject({ word: '学生', display: 'xuéshēng', syllables: ['xué', 'shēng'] });
+    // The dictionary meaning follows the syllabus reading: 只 zhī is the measure word, not zhǐ "only".
+    expect(find(287)).toMatchObject({ word: '只', syllables: ['zhī'] });
+    expect(find(287).meaning).toMatch(/classifier|measure/i);
+    expect(find(332)).toMatchObject({ word: '得', syllables: ['de'] });
+    expect(find(351)).toMatchObject({ word: '过', syllables: ['guo'] });
+    expect(find(351).meaning).toMatch(/experienced/);
   });
 
   it('every part of speech is translated into English', () => {

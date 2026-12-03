@@ -212,7 +212,8 @@ function WordPractice({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-xs text-muted" data-testid="word-official">
-              Official word #{item.n} · HSK {item.level} · {posInEnglish(item.pos)}
+              Official word #{item.n} · HSK {item.level}
+              {item.pos && ` · ${posInEnglish(item.pos)}`}
             </p>
             <h1 className="han text-5xl" lang="zh-CN" data-testid="word-headword">
               {item.word}

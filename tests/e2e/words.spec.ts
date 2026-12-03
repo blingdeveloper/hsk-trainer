@@ -39,7 +39,7 @@ test('write a word character by character, with each character explained', async
   await page.goto('./#/words/%E4%B8%80%E4%B8%8B'); // 一下
   await expect(page.getByTestId('word-headword')).toHaveText('一下');
   await expect(page.getByTestId('word-official')).toContainText(/Official word #\d+ · HSK \d · number \+ measure word/);
-  await expect(page.getByText('yíxià')).toBeVisible();
+  await expect(page.getByText('yíxià').first()).toBeVisible();
   const parts = page.getByTestId('word-character');
   await expect(parts).toHaveCount(2);
   await expect(parts.nth(0)).toContainText('one');
@@ -84,8 +84,19 @@ test('a word that is not on the official list says so', async ({ page }) => {
 });
 
 test('a character read differently in the word shows both readings', async ({ page }) => {
-  await page.goto('./#/words/%E5%AD%A6%E7%94%9F'); // 学生 xuésheng
-  const sheng = page.getByTestId('word-character').nth(1);
-  await expect(sheng).toContainText('sheng in this word · shēng on its own');
-  await expect(page.getByTestId('word-character').nth(0).getByTestId('own-reading')).toHaveCount(0);
+  await page.goto('./#/words/%E4%B8%80%E4%B8%8B'); // 一下 yíxià: 一 changes tone before a 4th tone
+  const yi = page.getByTestId('word-character').nth(0);
+  await expect(yi).toContainText('yí in this word · yī on its own');
+  await expect(page.getByTestId('word-character').nth(1).getByTestId('own-reading')).toHaveCount(0);
+});
+
+test('word pages show the syllabus pinyin exactly, and the official details', async ({ page }) => {
+  await page.goto('./#/words/248');
+  await expect(page.getByTestId('word-headword')).toHaveText('学生');
+  await expect(page.getByText('xuéshēng').first()).toBeVisible();
+  await page.goto('./#/words/287');
+  await expect(page.getByTestId('word-official')).toHaveText('Official word #287 · HSK 1 · measure word');
+  await expect(page.getByText(/classifier for birds and certain animals/).first()).toBeVisible();
+  await page.goto('./#/words/14'); // 不客气 has no part of speech in the syllabus
+  await expect(page.getByTestId('word-official')).toHaveText('Official word #14 · HSK 1');
 });

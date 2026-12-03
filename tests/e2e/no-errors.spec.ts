@@ -15,6 +15,10 @@ const ROUTES = [
   '#/entry/',
   '#/settings',
   '#/licences',
+  '#/words',
+  '#/words/1',
+  '#/words/287',
+  '#/words/999', // not an official word number
   '#/no-such-page',
   '#/entry/%E0%A4%A', // badly encoded link: used to blank the whole app
   '#/characters/%E0%A4%A',

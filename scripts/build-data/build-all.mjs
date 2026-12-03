@@ -152,12 +152,30 @@ const isProper = (e) => e.pinyin[0] !== e.pinyin[0].toLowerCase();
 const isVariantOnly = (e) => e.definitions.every((d) => /^(old |archaic |erroneous )?variant of|^see /i.test(d));
 const tieRank = (e) => (isVariantOnly(e) ? 2 : 0) + (isProper(e) ? 1 : 0);
 for (const list of bySimp.values()) list.sort((a, b) => tieRank(a) - tieRank(b));
+// Where CC-CEDICT has several entries for the same word and reading, the first one is not always the
+// HSK sense. These were found by checking every HSK 1–2 word with more than one such entry by hand
+// (2026-12-03): key "word|syllabus pinyin" → traditional form of the entry with the HSK meaning
+// ('' when it is written the same as the simplified form).
+const HSK_SENSE = new Map([
+  ['后|hòu', '後'], // after, behind; not 后 "empress"
+  ['家|jiā', ''], // home; not 傢 "used in 傢伙"
+  ['岁|suì', '歲'], // years of age; not 嵗 "variant of 歲"
+  ['只|zhī', '隻'], // measure word for animals; not 秖 "grain that has begun to ripen"
+  ['考|kǎo', ''], // to test, to check; not 攷 "to beat"
+  ['药|yào', '藥'], // medicine; not 葯 "leaf of the iris"
+  ['周|zhōu', '週'], // week; not 周 "to make a circuit"
+]);
+const pickEntry = (word, pinyin) => {
+  const candidates = (bySimp.get(word) ?? []).filter((e) => normPinyin(e.pinyin) === normPinyin(pinyin));
+  const trad = HSK_SENSE.get(`${word}|${pinyin}`);
+  return (trad !== undefined && candidates.find((e) => e.trad === trad)) || candidates[0];
+};
 const preferred = new Set();
 const votes = new Map(); // char → Map(lowercase syllable → weight)
 for (const [word, readings] of vocabPinyin) {
   for (const { pinyin, level } of readings) {
     if (level > 3) continue;
-    const match = (bySimp.get(word) ?? []).find((e) => normPinyin(e.pinyin) === normPinyin(pinyin));
+    const match = pickEntry(word, pinyin);
     if (!match) continue;
     preferred.add(match);
     const syllables = match.pinyin.split(' ');
