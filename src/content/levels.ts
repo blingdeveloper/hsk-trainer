@@ -1,4 +1,4 @@
-import { HSK1_SETS } from './hsk1';
+import { HSK1_PICTURE_SETS, HSK1_SETS } from './hsk1';
 import { PICTURE_SETS as HSK2_PICTURE_SETS, SETS as HSK2_SETS } from './sets';
 import type { LevelId, PracticeSet, Skill, TaskType } from './types';
 
@@ -22,7 +22,7 @@ export interface LevelConfig {
   /** What the app's papers leave out, and why. */
   notIncluded: string;
   sets: PracticeSet[];
-  /** Reading Part 1 picture papers (practice only; not used in mock exams yet). */
+  /** Reading Part 1 picture papers (practice only; not used in mock exams yet). The paper ids follow paperPrefix. */
   pictureSets: PracticeSet[];
   /**
    * Mock exam layout in paper order: each entry is a task type and which set (0, 1, 2…
@@ -43,9 +43,9 @@ export const LEVELS: Record<LevelId, LevelConfig> = {
     tagline: '300 words · 40-minute exam · listening and reading',
     official: { listening: { questions: 20, minutes: 12 }, reading: { questions: 20, minutes: 20 }, totalMinutes: 40, totalQuestions: 40 },
     formatSummary: 'Listening 20 questions (~12 min), Reading 20 (20 min). No writing section. About 40 minutes in total.',
-    notIncluded: 'Listening (20 questions, ~12 min, then 3 min to fill in the answer sheet) and Reading Part 1 (5 picture questions)',
+    notIncluded: 'Listening (20 questions, ~12 min, then 3 min to fill in the answer sheet). Reading Part 1 (5 picture questions) can be practised in the picture sets but isn\'t in the mocks yet',
     sets: HSK1_SETS,
-    pictureSets: [],
+    pictureSets: HSK1_PICTURE_SETS,
     mockLayout: [
       { taskType: 'reading-3-response-match', fromSet: 0 },
       { taskType: 'reading-2-word-bank', fromSet: 1 },

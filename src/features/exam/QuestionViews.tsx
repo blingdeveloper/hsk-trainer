@@ -77,6 +77,26 @@ function GroupBlock({ group, paper, ...rest }: Omit<SectionProps, 'skill'> & { g
           ))}
         </ul>
       )}
+      {group.example && (
+        <div className="rounded-2xl bg-blush px-4 py-3" data-testid="group-example">
+          <span className="tag bg-card">例如 Example</span>
+          <div className="mt-2 flex items-center gap-3">
+            <span className="min-w-0 flex-1">
+              {showPinyin && group.example.pinyin && <span className="block text-sm text-muted">{group.example.pinyin}</span>}
+              <span className="han text-xl" lang="zh-CN">
+                {group.example.prompt}
+              </span>
+            </span>
+            <span className="flex shrink-0 items-center gap-2 font-semibold" aria-label={`Answer: ${group.example.answer}`}>
+              {group.example.answer}
+              {(() => {
+                const image = group.options?.find((o) => o.key === group.example!.answer)?.image;
+                return image ? <img src={assetUrl(mediaUrlPath(image))} alt="" aria-hidden className="h-8 w-11 rounded-md object-cover" /> : null;
+              })()}
+            </span>
+          </div>
+        </div>
+      )}
       <ol className="space-y-5">
         {qs.map((q) => (
           <QuestionItem key={q.id} number={paper.questions.indexOf(q) + 1} q={q} options={q.options ?? group.options ?? []} {...rest} />

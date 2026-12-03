@@ -68,7 +68,7 @@ describe('mistake papers', () => {
 describe('HSK 1 papers', () => {
   it('practice sets: Reading Parts 2–4 in official order, 15 questions, 15 min, no writing', async () => {
     const { setPapers } = await import('../../src/features/exam/papers');
-    for (const p of setPapers(1)) {
+    for (const p of setPapers(1).filter((p) => p.id !== 'h1-set-p1a')) {
       expect(p.id).toMatch(/^h1-set-[abc]$/);
       expect(p.level).toBe(1);
       expect(p.sections).toEqual(['reading']);
@@ -77,6 +77,16 @@ describe('HSK 1 papers', () => {
       // Official HSK 1 pace: 20 min for 20 reading questions.
       expect(p.minutes).toEqual({ reading: 15 });
     }
+  });
+
+  it('HSK 1 Picture set 1 is Reading Part 1 only: 5 questions, 5 minutes at the official pace', async () => {
+    const { setPapers } = await import('../../src/features/exam/papers');
+    const p = setPapers(1).find((p) => p.id === 'h1-set-p1a')!;
+    expect(p.level).toBe(1);
+    expect(p.groups.map((g) => g.officialPart)).toEqual(['Reading Part 1']);
+    expect(p.groups[0].example?.answer).toBe('B');
+    expect(p.questions).toHaveLength(5);
+    expect(p.minutes).toEqual({ reading: 5 });
   });
 
   it('mock exams follow the HSK 1 paper and are all different', async () => {

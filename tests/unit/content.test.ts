@@ -30,11 +30,10 @@ describe.each(SETS.map((s) => ({ ...s, name: `${LEVELS[s.level].name} ${s.title}
 
   it('follows the official paper shape: Reading Parts 2–4 (15), plus Writing (10) where the level has it, 5 per part', () => {
     if (isPictureSet(set)) {
-      // Reading Part 1: 5 sentences and 6 pictures, as in the official HSK 2 paper (questions 26–30).
+      // Reading Part 1: a worked example, 5 sentences and 6 pictures, as in the official papers (HSK 1 Q21–25, HSK 2 Q26–30).
       expect(set.questions).toHaveLength(5);
       expect(set.groups[0].options).toHaveLength(6);
       expect(set.groups[0].options!.every((o) => o.image && o.text === '')).toBe(true);
-      expect(set.level).toBe(2);
       return;
     }
     expect(set.questions.filter((q) => q.skill === 'reading')).toHaveLength(15);
@@ -66,6 +65,11 @@ describe.each(SETS.map((s) => ({ ...s, name: `${LEVELS[s.level].name} ${s.title}
       const keys = set.questions.filter((q) => q.groupId === g.id).map((q) => q.correctAnswer);
       expect(new Set(keys).size, g.id).toBe(keys.length);
       expect(g.options!.length - keys.length, g.id).toBe(1);
+      // Picture groups: the spare picture is the one the worked example (例如) uses, as on the official paper.
+      if (g.taskType === 'reading-1-picture-match') {
+        const spare = g.options!.map((o) => o.key).find((k) => !keys.includes(k));
+        expect(g.example?.answer, g.id).toBe(spare);
+      }
     }
   });
 
@@ -95,7 +99,7 @@ describe.each(SETS.map((s) => ({ ...s, name: `${LEVELS[s.level].name} ${s.title}
   it(`uses only characters from the level's lists in questions and options`, () => {
     const allowed = levelChars(set.level);
     const texts = set.questions.flatMap((q) => [q.prompt, q.question ?? '', ...(q.options ?? []).map((o) => o.text)]);
-    texts.push(...set.groups.flatMap((g) => (g.options ?? []).map((o) => o.text)));
+    texts.push(...set.groups.flatMap((g) => [...(g.options ?? []).map((o) => o.text), g.example?.prompt ?? '']));
     const above = new Set([...texts.join('')].filter((c) => isHan(c) && !allowed.has(c) && !ALLOWED.has(c)));
     expect([...above]).toEqual([]);
   });
@@ -116,6 +120,6 @@ it('ids are unique across both levels', () => {
 });
 
 it('no question appears in two sets (either level)', () => {
-  const prompts = SETS.flatMap((s) => s.questions.map((q) => q.prompt + (q.question ?? '')));
+  const prompts = SETS.flatMap((s) => [...s.questions.map((q) => q.prompt + (q.question ?? '')), ...s.groups.flatMap((g) => (g.example ? [g.example.prompt] : []))]);
   expect(new Set(prompts).size).toBe(prompts.length);
 });

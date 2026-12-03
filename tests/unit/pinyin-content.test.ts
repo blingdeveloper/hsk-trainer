@@ -132,6 +132,7 @@ describe.each(SETS.map((s) => ({ ...s, name: `${LEVELS[s.level].name} ${s.title}
       for (const [text, py] of pairs(q, group.options)) check(q.id, text, py);
     }
     for (const g of set.groups) for (const o of g.options ?? []) if (o.pinyin) check(`${g.id} ${o.key}`, o.text, o.pinyin);
+    for (const g of set.groups) if (g.example?.pinyin) check(`${g.id} example`, g.example.prompt, g.example.pinyin);
     expect(problems).toEqual([]);
   });
 });

@@ -8,9 +8,9 @@ const group = pictureGroup('p1a', [
   { key: 'B', text: '', image: 'unsplash-otYC4eoGJGg' }, // children playing football
   { key: 'C', text: '', image: 'unsplash-wuQEpz6uxSw' }, // drinking milk
   { key: 'D', text: '', image: 'unsplash-Co_hWX_XtEk' }, // cat sleeping
-  { key: 'E', text: '', image: 'unsplash-KTrov7eujms' }, // cooking (not used)
+  { key: 'E', text: '', image: 'unsplash-KTrov7eujms' }, // cooking (the example)
   { key: 'F', text: '', image: 'unsplash-yDOzSz7YcYE' }, // rain, umbrellas
-]);
+], { prompt: '妈妈在做饭。', pinyin: 'Māma zài zuò fàn.', answer: 'E' });
 
 const questions = inGroup(group, [
   {

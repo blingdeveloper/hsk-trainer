@@ -26,7 +26,7 @@ test('switching to HSK 1 changes the whole app, and is remembered', async ({ pag
   await expect(page.getByText('Listening 20 questions (~12 min), Reading 20 (20 min). No writing section.')).toBeVisible();
   await expect(page.getByTestId('set-summary')).toContainText('Reading Part 2 (5), Part 3 (5), Part 4 (5) in 15 min');
   await expect(page.getByTestId('mock-summary')).toContainText('Reading Part 2 (5), Part 3 (5), Part 4 (5) in 15 min');
-  await expect(page.getByRole('radiogroup', { name: 'Practice set' }).getByRole('radio')).toHaveCount(3);
+  await expect(page.getByRole('radiogroup', { name: 'Practice set' }).getByRole('radio')).toHaveCount(4);
 
   await page.goto('./#/characters');
   await expect(page.getByTestId('hsk1-writing-note')).toBeVisible();

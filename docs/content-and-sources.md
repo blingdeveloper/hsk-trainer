@@ -1,6 +1,6 @@
 # Content and sources: what's in HSK Trainer, where it came from, and how it's checked
 
-Last updated: 2026-11-23. This file and the code are the record. If they ever disagree, the tests fail.
+Last updated: 2026-12-03. This file and the code are the record. If they ever disagree, the tests fail.
 
 Contents:
 1. Inventory
@@ -20,7 +20,7 @@ The tables below are generated from the app's own data. `tests/unit/inventory.te
 | --- | --- | --- |
 | Practice sets | 3 (A, B, C) | 3 (A, B, C) |
 | Questions in practice sets | 45 (Reading Part 2 15, Reading Part 3 15, Reading Part 4 15) | 75 (Reading Part 2 15, Reading Part 3 15, Reading Part 4 15, Writing Part 1 15, Writing Part 2 15) |
-| Picture sets (Reading Part 1) | none yet | 1: 5 questions, 6 photos |
+| Picture sets (Reading Part 1) | 1: 5 questions, 6 photos | 1: 5 questions, 6 photos |
 | Mock exams | 3 (15 questions each) | 3 (30 questions each) |
 | Listening | not built yet | not built yet |
 | Syllabus reading characters new at this level | 246 | 125 |
@@ -31,7 +31,7 @@ The tables below are generated from the app's own data. `tests/unit/inventory.te
 | --- | --- |
 | Dictionary entries (CC-CEDICT 2026-10-23) | 27752 |
 | Stroke-order files | 655 |
-| Photos (all Unsplash License) | 6 |
+| Photos (all Unsplash License) | 12 |
 | Recordings | 0 |
 | Outside sources listed on the Sources & Licences screen | 11 |
 <!-- inventory:end -->
@@ -45,6 +45,7 @@ The tables below are generated from the app's own data. `tests/unit/inventory.te
 | HSK 2 practice sets A–C | `src/content/sets/set-a.ts`, `set-b.ts`, `set-c.ts` |
 | HSK 2 picture sets (Reading Part 1) | `src/content/sets/pictures-a.ts` |
 | HSK 1 practice sets A–C | `src/content/hsk1/set-a.ts`, `set-b.ts`, `set-c.ts` |
+| HSK 1 picture sets (Reading Part 1) | `src/content/hsk1/pictures-a.ts` |
 | Photos and recordings register (credit, licence, checksum for every file) | `src/content/media.ts`, files in `public/media/` |
 | Outside sources and licences (shown on the Sources & Licences screen) | `src/content/sources.ts` |
 | Dictionary, level tags, character lists, stroke data | `public/packs/` (built by `scripts/build-data/build-all.mjs` from `data-raw/`) |
@@ -54,6 +55,7 @@ Question ids say where a question lives:
 - `b-r3-2` is HSK 2, set B, Reading Part 3, question 2.
 - `h1-a-p2-1` is HSK 1, set A, Part 2, question 1.
 - `p1a-r1-4` is HSK 2, picture set 1 (`p1a`), Reading Part 1, question 4.
+- `h1-p1a-r1-4` is the same for HSK 1.
 
 A mistake, a backup or a test failure that names an id points straight to the file and question.
 
@@ -70,7 +72,9 @@ A mistake, a backup or a test failure that names an id points straight to the fi
    - every syllable matches a dictionary reading of its character;
    - each HSK word uses the reading the syllabus lists (猫 must be māo, not the rare máo);
    - tone changes are only allowed for 一/不 and neutral tones.
-3. **Official shape:** right number of questions per part, and one unused option in every shared list (word bank, replies, pictures).
+3. **Official shape:**
+   - right number of questions per part;
+   - one spare option in every shared list (word bank, replies, pictures). In picture parts, the spare picture is the one the worked example (例如) uses, as on the official papers.
 4. **Mixed answers:** neighbouring questions never have neighbouring letters (A then B…), so answers can't be guessed from the order.
 5. **Valid answers:** every answer points to a real option, and Writing Part 2 answers come from the official writing list.
 6. **No repeats:** no question appears twice, in either level.
@@ -150,7 +154,6 @@ Every checker has been proven against a planted mistake (wrong tone, above-level
 - **Pass marks:** CTI hasn't published pass marks or scaled scores for the new HSK 1–6, so the app shows raw scores only.
 - **Missing parts:**
   - Listening;
-  - HSK 1 Reading Part 1;
   - Reading Part 1 inside the mock exams. It needs at least 3 picture sets, so each mock can use different pictures.
 - **Real devices:** not yet tested on a real iPhone, Safari or Firefox.
 - **CTI permission:** not yet asked (see the table above).

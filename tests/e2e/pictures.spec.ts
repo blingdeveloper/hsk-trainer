@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PICTURES_A } from '../../src/content/sets/pictures-a';
+import { H1_PICTURES_A } from '../../src/content/hsk1/pictures-a';
 import { waitForOfflineReady } from './helpers';
 
 const pick = (page: Page, qid: string, key: string) =>
@@ -21,6 +22,9 @@ async function expectPicturesLoaded(page: Page) {
 test('Picture set 1: six photos, every answer right scores 5/5', async ({ page }) => {
   await openPictureSet(page, 'Timed');
   await expectPicturesLoaded(page);
+  // The worked example uses the spare picture, as on the official paper.
+  await expect(page.getByTestId('group-example')).toContainText('妈妈在做饭。');
+  await expect(page.getByTestId('group-example')).toContainText('E');
   // Answer buttons say what each picture shows, for screen readers.
   await expect(page.getByTestId('q-p1a-r1-1').getByRole('radio', { name: /^C: picture of A woman drinking a glass of milk$/ })).toBeVisible();
   for (const q of PICTURES_A.questions) await pick(page, q.id, q.correctAnswer);
@@ -54,7 +58,18 @@ test('photos work offline', async ({ page, context }) => {
 test('every photo is credited on Sources & Licences', async ({ page }) => {
   await page.goto('./#/licences');
   const credits = page.getByTestId('photo-credits').getByRole('listitem');
-  await expect(credits).toHaveCount(6);
+  await expect(credits).toHaveCount(12);
   await expect(page.getByTestId('photo-credits')).toContainText('Photo by engin akyurt on Unsplash');
   await expect(page.getByTestId('sources')).toContainText('SIL Open Font License 1.1');
+});
+
+test('HSK 1 Picture set 1: example, six photos, every answer right scores 5/5', async ({ page }) => {
+  await page.goto('./#/settings');
+  await page.getByTestId('level-1').click();
+  await openPictureSet(page, 'Timed');
+  await expectPicturesLoaded(page);
+  await expect(page.getByTestId('group-example')).toContainText('她在看书。');
+  for (const q of H1_PICTURES_A.questions) await pick(page, q.id, q.correctAnswer);
+  await page.getByTestId('submit-section').click();
+  await expect(page.getByTestId('score')).toContainText('5 / 5');
 });

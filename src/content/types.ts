@@ -29,6 +29,8 @@ export interface QuestionGroup {
   instructions: string;
   /** Shared answer options (word bank, response list, component list). */
   options?: Option[];
+  /** Worked example shown before the questions (例如), as on the official paper. It uses one of the options. */
+  example?: { prompt: string; pinyin?: string; answer: string };
 }
 
 export interface Question {
@@ -87,17 +89,19 @@ export function standardGroups(setId: string, options: { r2: Option[]; r3: Optio
 }
 
 /**
- * Reading Part 1 (HSK 2, questions 26–30 of the official paper): match each sentence to one
- * of six pictures A–F. One picture is not used.
+ * Reading Part 1 (HSK 1 questions 21–25, HSK 2 questions 26–30 of the official papers):
+ * six pictures A–F, a worked example (例如) that uses one of them, and five sentences
+ * that each match one of the other five.
  */
-export function pictureGroup(setId: string, pictures: Option[]): QuestionGroup {
+export function pictureGroup(setId: string, pictures: Option[], example: NonNullable<QuestionGroup['example']>): QuestionGroup {
   return {
     id: `${setId}-r1`,
     skill: 'reading',
     taskType: 'reading-1-picture-match',
     officialPart: 'Reading Part 1',
-    instructions: 'Choose the picture that matches each sentence. One picture is not used.',
+    instructions: 'Choose the picture that matches each sentence. The example uses one picture.',
     options: pictures,
+    example,
   };
 }
 
