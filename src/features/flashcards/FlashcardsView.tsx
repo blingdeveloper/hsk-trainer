@@ -14,12 +14,60 @@ import { buildQueue, describeDelay, nextDue, previewGrades, review, type Card, t
 /** How far ahead a card still in its learning steps may be shown when nothing else is due. */
 const LEARN_AHEAD = 20 * 60_000;
 const NEW_PER_DAY_CHOICES = [5, 10, 20, 30];
-const GRADES: { grade: Grade; label: string; key: string; style: string }[] = [
-  { grade: 'again', label: 'Again', key: '1', style: 'border-bad/40 hover:bg-bad/10' },
-  { grade: 'hard', label: 'Hard', key: '2', style: 'border-line hover:bg-blush' },
-  { grade: 'good', label: 'Good', key: '3', style: 'border-good/40 hover:bg-sage' },
-  { grade: 'easy', label: 'Easy', key: '4', style: 'border-line hover:bg-blush' },
+const GRADES: { grade: Grade; label: string; key: string; style: string; short: string; explain: string }[] = [
+  {
+    grade: 'again',
+    label: 'Again',
+    key: '1',
+    style: 'border-bad/40 hover:bg-bad/10',
+    short: "Didn't know it",
+    explain: 'You forgot it or got part of it wrong (meaning, pinyin or tone). It comes back in a few minutes so you can try again.',
+  },
+  {
+    grade: 'hard',
+    label: 'Hard',
+    key: '2',
+    style: 'border-line hover:bg-blush',
+    short: 'Only just',
+    explain: 'You got it, but it was a struggle. It comes back a little sooner than Good would bring it.',
+  },
+  {
+    grade: 'good',
+    label: 'Good',
+    key: '3',
+    style: 'border-good/40 hover:bg-sage',
+    short: 'Knew it',
+    explain: 'You remembered it after a moment. The usual answer: the gap before you see it again grows each time.',
+  },
+  {
+    grade: 'easy',
+    label: 'Easy',
+    key: '4',
+    style: 'border-line hover:bg-blush',
+    short: 'Instantly',
+    explain: 'You knew it straight away. It jumps much further ahead, so you spend your time on harder words.',
+  },
 ];
+
+/** What the four grades mean, in plain words. Shown before a session and under the buttons. */
+function GradeHelp({ examDate }: { examDate?: string }) {
+  return (
+    <details className="rounded-2xl bg-paper px-4 py-3 text-sm" data-testid="grade-help">
+      <summary className="cursor-pointer font-medium">What do Again, Hard, Good and Easy mean?</summary>
+      <div className="mt-2 space-y-2 text-muted">
+        <p>After you see the answer, say honestly how well you remembered it. That decides when the card comes back: soon if you struggled, later if it was easy. Each button shows when that will be.</p>
+        <ul className="space-y-1">
+          {GRADES.map((g) => (
+            <li key={g.grade}>
+              <span className="font-medium text-ink">{g.label}</span> ({g.short.toLowerCase()}): {g.explain}
+            </li>
+          ))}
+        </ul>
+        <p>Use Good most of the time. On a computer, press 1, 2, 3 or 4.{examDate && ' While your exam date is set, every word you learn comes back at least once before it.'}</p>
+      </div>
+    </details>
+  );
+}
 
 type Deck = 'all' | 1 | 2;
 
@@ -148,6 +196,7 @@ export default function FlashcardsView() {
             </select>
           </label>
         </div>
+        <GradeHelp examDate={settings.examDate} />
         {queue.now.length === 0 && (
           <p className="text-sm text-muted" data-testid="cards-done">
             {next ? `All done for now. The next card is due ${formatWhen(next, now)}.` : `Today's new words are done. Come back tomorrow for more.`}
@@ -365,6 +414,7 @@ function Session({
         <div className="mx-auto grid max-w-xl grid-cols-4 gap-2" role="group" aria-label="How did it go?">
           {GRADES.map((g) => (
             <button
+              title={g.explain}
               key={g.grade}
               type="button"
               className={`flex min-h-16 flex-col items-center justify-center rounded-2xl border bg-card px-2 py-2 text-sm transition ${g.style}`}
@@ -372,10 +422,16 @@ function Session({
               data-testid={`grade-${g.grade}`}
             >
               <span className="font-medium">{g.label}</span>
-              <span className="text-xs text-muted">{previews[g.grade]}</span>
+              <span className="text-[11px] leading-tight text-muted">{g.short}</span>
+              <span className="text-xs font-medium text-rose">{previews[g.grade]}</span>
               <span className="hidden text-[10px] text-muted md:block">key {g.key}</span>
             </button>
           ))}
+        </div>
+      )}
+      {shown && (
+        <div className="mx-auto max-w-xl">
+          <GradeHelp examDate={examDate} />
         </div>
       )}
     </div>

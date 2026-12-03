@@ -101,3 +101,21 @@ test('a recall card shows the meaning and offers a pinyin hint', async ({ page }
   await page.getByTestId('show-answer').click();
   await expect(page.getByTestId('card-back')).toContainText('学生');
 });
+
+test('the grade buttons explain themselves', async ({ page }) => {
+  await page.goto('./#/cards');
+  // Before starting: an explanation you can open.
+  const help = page.getByTestId('grade-help');
+  await help.getByText('What do Again, Hard, Good and Easy mean?').click();
+  await expect(help).toContainText("Again (didn't know it)");
+  await expect(help).toContainText('Use Good most of the time');
+
+  await page.getByTestId('start-cards').click();
+  await page.getByTestId('show-answer').click();
+  await expect(page.getByTestId('grade-again')).toContainText("Didn't know it");
+  await expect(page.getByTestId('grade-hard')).toContainText('Only just');
+  await expect(page.getByTestId('grade-good')).toContainText('Knew it');
+  await expect(page.getByTestId('grade-easy')).toContainText('Instantly');
+  await expect(page.getByTestId('grade-good')).toHaveAttribute('title', /usual answer/);
+  await expect(page.getByTestId('grade-help')).toBeVisible();
+});
