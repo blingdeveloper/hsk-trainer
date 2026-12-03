@@ -52,6 +52,7 @@ These are long-established findings from memory research. They're what every ser
 
 **Sessions**
 - **Order:** due reviews, mixed with today's new words, with cards in their learning steps coming back after their minute or ten minutes.
+- **Random order:** new words come in a random order, never alphabetical. Each device has its own shuffle, which stays fixed so the queue doesn't jump around. Due reviews are shuffled differently each day, so the same words don't always come up together.
 - **On a computer:** Space shows the answer, and 1–4 grade it.
 - **When nothing is due:** the app says when the next card is due.
 

@@ -151,11 +151,28 @@ export interface Queue {
  * Picks what to study: cards due now (learning first, then reviews, oldest due first), then new
  * cards up to today's limit. A word's Recall card is offered from the day after its Recognise card is learned.
  */
+/**
+ * A number that looks random but is always the same for the same inputs (a 32-bit integer hash).
+ * Used to shuffle cards without the order jumping around every time the queue is rebuilt.
+ */
+export function shuffleKey(value: number, seed: number): number {
+  let h = (value ^ seed) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+/** Number of whole days since 1970, so the review order changes each day. */
+const dayNumber = (t: number) => Math.floor(startOfDay(t) / DAY);
+const idValue = (c: Card) => c.n * 2 + (c.direction === 'recall' ? 1 : 0);
+
 export function buildQueue(
   all: Card[],
   words: number[],
   now: number,
   newPerDay: number,
+  /** Each device's own shuffle (saved in settings). New words come in a random but fixed order. */
+  seed = 0,
 ): Queue {
   const byId = new Map(all.map((c) => [c.id, c]));
   const today = startOfDay(now);
@@ -163,20 +180,29 @@ export function buildQueue(
   const newLeft = Math.max(0, newPerDay - introducedToday);
 
   const inDeck = new Set(words);
+  // Cards in their learning steps first (by when they're due); reviews in a shuffled order that
+  // changes each day, so the same words don't always come up together.
+  const daySeed = seed ^ dayNumber(now);
   const due = all
     .filter((c) => inDeck.has(c.n) && c.state !== 'new' && c.due <= now)
-    .sort((a, b) => (a.state === 'review' ? 1 : 0) - (b.state === 'review' ? 1 : 0) || a.due - b.due);
+    .sort(
+      (a, b) =>
+        (a.state === 'review' ? 1 : 0) - (b.state === 'review' ? 1 : 0) ||
+        (a.state === 'review' ? shuffleKey(idValue(a), daySeed) - shuffleKey(idValue(b), daySeed) : a.due - b.due),
+    );
 
-  // Recall cards first, for words whose Recognise card was learned on an earlier day (never the same
-  // day, so the answer isn't still fresh), then brand-new words in official-list order.
+  // New words in a random order (fixed per device, so the queue doesn't jump when it's rebuilt),
+  // never alphabetical. Recall cards first, for words whose Recognise card was learned on an earlier
+  // day (never the same day, so the answer isn't still fresh), then brand-new words.
+  const order = [...words].sort((a, b) => shuffleKey(a, seed) - shuffleKey(b, seed) || a - b);
   const fresh: Card[] = [];
-  for (const n of words) {
+  for (const n of order) {
     if (fresh.length >= newLeft) break;
     const rec = byId.get(`${n}-recognise`);
     const call = byId.get(`${n}-recall`);
     if (rec?.state === 'review' && (rec.introduced ?? now) < today && (!call || call.state === 'new')) fresh.push(call ?? newCard(n, 'recall'));
   }
-  for (const n of words) {
+  for (const n of order) {
     if (fresh.length >= newLeft) break;
     const rec = byId.get(`${n}-recognise`);
     if (!rec || rec.state === 'new') fresh.push(rec ?? newCard(n, 'recognise'));

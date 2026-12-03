@@ -59,6 +59,8 @@ export interface UserSettings {
   showPinyin: boolean;
   /** New flashcards per day (default 10). */
   newCardsPerDay?: number;
+  /** This device's flashcard shuffle, chosen at random the first time Flashcards opens. */
+  cardSeed?: number;
 }
 
 export const DEFAULT_SETTINGS: UserSettings = {

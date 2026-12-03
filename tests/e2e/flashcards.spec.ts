@@ -9,29 +9,34 @@ test('a flashcard session: front, answer, grade, and progress is kept', async ({
   await expect(page.getByTestId('stat-learned')).toContainText('of 500');
 
   await page.getByTestId('start-cards').click();
-  // The first new card: official word #1, 爱, recognise first.
+  // New words come in a random order, not alphabetical: note the official number of each card.
   const card = page.getByTestId('flashcard');
+  const seen: number[] = [];
+  const readNumber = async () => Number((await page.getByTestId('card-back').innerText()).match(/Official word #(\d+)/)![1]);
   await expect(card).toHaveAttribute('data-direction', 'recognise');
-  await expect(page.getByTestId('card-front')).toHaveText('爱');
   await expect(page.getByTestId('card-back')).toHaveCount(0);
   await page.getByTestId('show-answer').click();
-  await expect(page.getByTestId('card-back')).toContainText('ài');
-  await expect(page.getByTestId('card-back')).toContainText('Official word #1');
+  seen.push(await readNumber());
   // Each grade says when the card comes back.
   await expect(page.getByTestId('grade-again')).toContainText('1 min');
   await expect(page.getByTestId('grade-easy')).toContainText('4 days');
   await page.getByTestId('grade-easy').click();
+  await expect(page.getByTestId('card-back')).toHaveCount(0); // the next card is up
 
   // Keyboard: Space shows the answer, 3 is Good.
-  await expect(page.getByTestId('card-front')).toHaveText('八');
   await page.keyboard.press('Space');
-  await expect(page.getByTestId('card-back')).toContainText('bā');
+  seen.push(await readNumber());
   await page.keyboard.press('3');
-  await expect(page.getByTestId('card-front')).toHaveText('爸爸');
+  await expect(page.getByTestId('card-back')).toHaveCount(0);
+  await page.getByTestId('show-answer').click();
+  seen.push(await readNumber());
+  expect(new Set(seen).size).toBe(3);
+  expect(seen).not.toEqual([1, 2, 3]);
+  await page.getByTestId('grade-good').click();
 
   await page.getByRole('button', { name: 'End session' }).click();
-  await expect(page.getByTestId('stat-new')).toContainText('8');
-  await expect(page.getByTestId('stat-learning')).toContainText('1');
+  await expect(page.getByTestId('stat-new')).toContainText('7');
+  await expect(page.getByTestId('stat-learning')).toContainText('2');
   await expect(page.getByTestId('stat-learned')).toContainText('1');
   await page.reload();
   await expect(page.getByTestId('stat-learned')).toContainText('1');
@@ -44,7 +49,9 @@ test('the daily new-word limit can be changed, and decks follow the level', asyn
   await page.getByRole('radio', { name: 'HSK 2 (301–500)' }).click();
   await expect(page.getByTestId('stat-learned')).toContainText('of 200');
   await page.getByTestId('start-cards').click();
-  await expect(page.getByTestId('card-front')).toHaveText('啊'); // official word #301
+  await page.getByTestId('show-answer').click();
+  const n = Number((await page.getByTestId('card-back').innerText()).match(/Official word #(\d+) · HSK 2/)![1]);
+  expect(n).toBeGreaterThanOrEqual(301);
   await page.getByRole('button', { name: 'End session' }).click();
 
   await page.getByTestId('level-1').click();

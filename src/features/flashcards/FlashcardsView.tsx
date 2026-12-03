@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PageHeader from '../../ui/PageHeader';
 import LevelSwitch from '../../ui/LevelSwitch';
 import { db } from '../../db/db';
@@ -41,6 +41,12 @@ export default function FlashcardsView() {
   const [studying, setStudying] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const newPerDay = settings.newCardsPerDay ?? 10;
+  const seed = settings.cardSeed ?? 0;
+
+  // Give this device its own random order of new words, once.
+  useEffect(() => {
+    if (settings.cardSeed === undefined) update({ cardSeed: Math.floor(Math.random() * 2 ** 31) });
+  }, [settings.cardSeed, update]);
 
   useEffect(() => setDeck('all'), [lvl.id]);
   // Keep "due now" counts fresh while the page is open.
@@ -62,6 +68,7 @@ export default function FlashcardsView() {
         numbers={numbers}
         dict={dict}
         newPerDay={newPerDay}
+        seed={seed}
         examDate={settings.examDate}
         onExit={() => {
           setStudying(false);
@@ -74,7 +81,7 @@ export default function FlashcardsView() {
 
   const inDeck = new Set(numbers);
   const deckCards = cards.filter((c) => inDeck.has(c.n));
-  const queue = buildQueue(cards, numbers, now, newPerDay);
+  const queue = buildQueue(cards, numbers, now, newPerDay, seed);
   const dueNow = deckCards.filter((c) => c.state !== 'new' && c.due <= now).length;
   const learning = deckCards.filter((c) => c.state === 'learning' || c.state === 'relearning').length;
   const learnedWords = new Set(deckCards.filter((c) => c.direction === 'recognise' && c.state === 'review').map((c) => c.n)).size;
@@ -84,7 +91,7 @@ export default function FlashcardsView() {
     <div className="space-y-4">
       <PageHeader han="闪卡 · shǎnkǎ" title={`${lvl.name} flashcards`} actions={<LevelSwitch />}>
         <p className="text-sm text-muted">
-          Memorise the official word list with spaced repetition: each card comes back just before you'd forget it. Read the front, answer in your
+          Memorise the official word list with spaced repetition: each card comes back just before you'd forget it. New words come in a random order, not alphabetically. Read the front, answer in your
           head, then show the answer and say how it went. First you learn to recognise each word, then to recall it from its meaning.
           {settings.examDate && ' Cards are scheduled so everything you learn comes round again before your exam date.'}
         </p>
@@ -172,6 +179,7 @@ function Session({
   numbers,
   dict,
   newPerDay,
+  seed,
   examDate,
   onExit,
 }: {
@@ -179,6 +187,7 @@ function Session({
   numbers: number[];
   dict: Dictionary;
   newPerDay: number;
+  seed: number;
   examDate?: string;
   onExit: () => void;
 }) {
@@ -192,7 +201,7 @@ function Session({
   const pick = useCallback(async () => {
     const all = await db.cards.toArray();
     const now = Date.now();
-    const queue = buildQueue(all, numbers, now, newPerDay);
+    const queue = buildQueue(all, numbers, now, newPerDay, seed);
     let next = queue.now[0];
     if (!next) {
       // Nothing due: show a card still in its learning steps if it's due within a few minutes.
@@ -204,18 +213,26 @@ function Session({
     setShown(false);
     setHint(false);
     if (!next) setNextAt(nextDue(all, numbers, now));
-  }, [numbers, newPerDay]);
+  }, [numbers, newPerDay, seed]);
 
   useEffect(() => {
     void pick();
   }, [pick]);
 
+  // Ignores a second grade while the first is still being saved (a double tap or a held key),
+  // so the session count isn't inflated and the next card isn't picked twice.
+  const busy = useRef(false);
   const grade = useCallback(
     async (g: Grade) => {
-      if (!card) return;
-      await db.cards.put(review(card, g, Date.now(), { examDate }));
-      setDone((d) => ({ reviewed: d.reviewed + 1, again: d.again + (g === 'again' ? 1 : 0) }));
-      await pick();
+      if (!card || busy.current) return;
+      busy.current = true;
+      try {
+        await db.cards.put(review(card, g, Date.now(), { examDate }));
+        setDone((d) => ({ reviewed: d.reviewed + 1, again: d.again + (g === 'again' ? 1 : 0) }));
+        await pick();
+      } finally {
+        busy.current = false;
+      }
     },
     [card, examDate, pick],
   );

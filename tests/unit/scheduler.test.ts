@@ -100,12 +100,44 @@ describe('what to study', () => {
 
   it('recall cards for learned words come before brand-new words', () => {
     const learned: Card = { ...newCard(20, 'recognise'), state: 'review', interval: 3, due: T0 + DAY, introduced: T0 - 3 * DAY };
-    expect(buildQueue([learned], words, T0, 2).now.map((c) => c.id)).toEqual(['20-recall', '1-recognise']);
+    const q = buildQueue([learned], words, T0, 2).now;
+    expect(q.map((c) => c.direction)).toEqual(['recall', 'recognise']);
+    expect(q[0].id).toBe('20-recall');
   });
 
   it('ignores cards outside the chosen deck', () => {
     const other: Card = { ...newCard(400, 'recognise'), state: 'review', interval: 1, due: T0 - DAY, introduced: T0 - 2 * DAY };
     expect(buildQueue([other], [1, 2], T0, 0).now).toHaveLength(0);
+  });
+});
+
+describe('random order', () => {
+  const all500 = Array.from({ length: 500 }, (_, i) => i + 1);
+  const firstNew = (seed: number, count = 20) => buildQueue([], all500, T0, count, seed).now.map((c) => c.n);
+
+  it('new words are shuffled, not in list (alphabetical) order', () => {
+    const picked = firstNew(12345);
+    expect(picked).not.toEqual([...picked].sort((a, b) => a - b));
+    expect(new Set(picked).size).toBe(20);
+    // Spread across the whole list, not bunched at the start (A words).
+    expect(Math.max(...picked)).toBeGreaterThan(250);
+  });
+
+  it('the same device always gets the same order, so the queue does not jump when rebuilt', () => {
+    expect(firstNew(12345)).toEqual(firstNew(12345));
+    expect(buildQueue([], all500, T0 + 5 * 60_000, 20, 12345).now.map((c) => c.n)).toEqual(firstNew(12345));
+  });
+
+  it('different devices get different orders', () => {
+    expect(firstNew(1)).not.toEqual(firstNew(2));
+  });
+
+  it('due reviews are shuffled, differently each day', () => {
+    const reviews = Array.from({ length: 30 }, (_, i): Card => ({ ...newCard(i + 1, 'recognise'), state: 'review', interval: 2, due: T0 - DAY, introduced: T0 - 9 * DAY }));
+    const order = (t: number) => buildQueue(reviews, all500, t, 0, 7).now.map((c) => c.n);
+    const today = order(T0);
+    expect(today).not.toEqual([...today].sort((a, b) => a - b));
+    expect(order(T0 + DAY)).not.toEqual(today);
   });
 });
 
