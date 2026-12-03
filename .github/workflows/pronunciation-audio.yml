@@ -70,6 +70,10 @@ jobs:
         working-directory: ${{ runner.temp }}/cosyvoice
         run: |
           pip install --upgrade pip==24.3.1
+          # Some pinned packages (openai-whisper, pyworld) are built from source with an older setup
+          # script that needs setuptools' pkg_resources, which newer setuptools no longer ship.
+          echo 'setuptools<70' > "$RUNNER_TEMP/build-constraints.txt"
+          export PIP_CONSTRAINT="$RUNNER_TEMP/build-constraints.txt"
           pip install torch==2.3.1 torchaudio==2.3.1 --index-url https://download.pytorch.org/whl/cpu
           grep -v -E '^(--extra-index-url|deepspeed|onnxruntime-gpu|tensorrt|gradio|fastapi|grpcio|uvicorn|torch==|torchaudio==)' requirements.txt > requirements-cpu.txt
           pip install -r requirements-cpu.txt onnxruntime==1.18.0 pypinyin==0.53.0
