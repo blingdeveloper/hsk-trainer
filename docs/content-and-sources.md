@@ -26,7 +26,7 @@ The tables below are generated from the app's own data. `tests/unit/inventory.te
 | Syllabus reading characters new at this level | 246 | 125 |
 | Writing characters (official 书写字 list, shared by HSK 1–2) | 100 | 100 |
 | Syllabus words new at this level (found in CC-CEDICT) | 300 | 197 |
-| Words to write (made only of writing characters) | 54 | 70 |
+| Official words to write (syllabus word list) | 300 (#1–300) | 500: HSK 1 300 (#1–300) + HSK 2 200 (#301–500) |
 | Writing characters with a checked meaning | 100 | 100 |
 
 | Shared data | Amount |
@@ -49,7 +49,8 @@ The tables below are generated from the app's own data. `tests/unit/inventory.te
 | HSK 1 practice sets A–C | `src/content/hsk1/set-a.ts`, `set-b.ts`, `set-c.ts` |
 | HSK 1 picture sets (Reading Part 1) | `src/content/hsk1/pictures-a.ts` |
 | Meanings of the 100 writing characters (checked, with syllabus readings) | `src/content/charMeanings.ts` |
-| Words to write (HSK words made only of writing characters) | `src/content/writingWords.ts` |
+| Official HSK 1–2 word list (all 500 words, numbered as in the syllabus) | `public/packs/core/hsk.json` → `words`, built from the syllabus PDF by `scripts/build-data/build-all.mjs` (the build stops unless it finds exactly 300 + 200 words numbered 1–500) |
+| Words tab: readings per character, meanings, part of speech in English | `src/content/writingWords.ts` |
 | Photos and recordings register (credit, licence, checksum for every file) | `src/content/media.ts`, files in `public/media/` |
 | Outside sources and licences (shown on the Sources & Licences screen) | `src/content/sources.ts` |
 | Dictionary, level tags, character lists, stroke data | `public/packs/` (built by `scripts/build-data/build-all.mjs` from `data-raw/`) |

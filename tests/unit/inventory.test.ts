@@ -6,8 +6,6 @@ import { SOURCES } from '../../src/content/sources';
 import { mockPapers } from '../../src/features/exam/papers';
 import type { LevelId, PracticeSet } from '../../src/content/types';
 import { CHAR_MEANINGS } from '../../src/content/charMeanings';
-import { writingWords } from '../../src/content/writingWords';
-import { Dictionary } from '../../src/features/dictionary/dictionary';
 
 // Keeps the inventory table in docs/content-and-sources.md true to the app's real data.
 // If this fails after a content change, regenerate the table with:  UPDATE_DOCS=1 npx vitest run tests/unit/inventory.test.ts
@@ -39,10 +37,12 @@ function inventory(): string {
   rows.push(`| Writing characters (official 书写字 list, shared by HSK 1–2) | ${hsk.writingChars['1-2'].length} | ${hsk.writingChars['1-2'].length} |`);
   const words = (l: number) => new Set(dict.entries.filter((e: [string, string, string, string[], number]) => e[4] === l).map((e: string[]) => e[0])).size;
   both('Syllabus words new at this level (found in CC-CEDICT)', (l) => words(l));
-  const dictionary = new Dictionary(dict.entries, dict.meta);
-  const l1 = new Set<string>(hsk.readingChars[1]);
-  const writingFor = (l: LevelId) => (l === 1 ? hsk.writingChars['1-2'].filter((c: string) => l1.has(c)) : hsk.writingChars['1-2']);
-  both('Words to write (made only of writing characters)', (l) => writingWords(dictionary, l, writingFor(l)).length);
+  const official = hsk.words as { n: number; level: number }[];
+  const range = (l: number) => {
+    const ns = official.filter((w) => w.level === l).map((w) => w.n);
+    return `${ns.length} (#${ns[0]}–${ns[ns.length - 1]})`;
+  };
+  both('Official words to write (syllabus word list)', (l) => (l === 1 ? range(1) : `${official.length}: HSK 1 ${range(1)} + HSK 2 ${range(2)}`));
   rows.push(`| Writing characters with a checked meaning | ${Object.keys(CHAR_MEANINGS).length} | ${Object.keys(CHAR_MEANINGS).length} |`);
 
   const other = [

@@ -22,23 +22,33 @@ function pdfPages(first, last) {
 }
 
 /** Vocabulary list rows: "403 2（5） 面1 miàn 后缀、（动、名、量）". */
-/** Returns word → level, and word → syllabus pinyin (all listed readings). */
+/**
+ * Returns word → level, word → syllabus pinyin (all listed readings), and the official
+ * HSK 1–2 word list row by row (number, level, word, sense number, pinyin, part of speech).
+ */
 function parseVocab(text) {
   const levels = new Map();
   const pinyin = new Map();
-  for (const line of text.split('\n')) {
-    const m = /^\d+ (\d(?:-\d)?)(?:（[\d-]+）)* (\S+?)\d? ([a-zA-Zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü'’·\-/ ]+)/.exec(line.trim());
+  const list = [];
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    const m = /^(\d+) (\d(?:-\d)?)(?:（[\d-]+）)* (\S+?)(\d?) ([a-zA-Zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü'’·\-/ ]+)/.exec(line);
     if (!m) continue;
-    const level = m[1].includes('-') ? 7 : Number(m[1]);
+    const [whole, num, lvl, word, sense, py] = m;
+    const level = lvl.includes('-') ? 7 : Number(lvl);
+    if (level <= 2) {
+      // Sense numbers tell apart words listed twice (点1 / 点2); the rest of the line is the part of speech.
+      list.push({ n: Number(num), level, word, sense: sense ? Number(sense) : undefined, pinyin: py.trim(), pos: line.slice(whole.length).trim() });
+    }
     // Some words are listed with alternatives, e.g. "爸爸|爸". Tag each form.
-    for (const word of m[2].split(/[|｜]/)) {
-      if (!levels.has(word) || levels.get(word) > level) levels.set(word, level);
-      const list = pinyin.get(word) ?? [];
-      list.push({ pinyin: m[3].trim(), level });
-      pinyin.set(word, list);
+    for (const form of word.split(/[|｜]/)) {
+      if (!levels.has(form) || levels.get(form) > level) levels.set(form, level);
+      const readings = pinyin.get(form) ?? [];
+      readings.push({ pinyin: py.trim(), level });
+      pinyin.set(form, readings);
     }
   }
-  return { levels, pinyin };
+  return { levels, pinyin, list };
 }
 
 /** Pinyin compared without spaces, apostrophes, hyphens or case: "xué xiào" ~ "xuéxiào". */
@@ -73,7 +83,14 @@ function splitByHeadings(text, headings) {
   return out;
 }
 
-const { levels: vocabLevels, pinyin: vocabPinyin } = parseVocab(pdfPages(80, 355));
+const { levels: vocabLevels, pinyin: vocabPinyin, list: officialWords } = parseVocab(pdfPages(80, 355));
+// The official list numbers HSK 1 words 1–300 and HSK 2 words 301–500. Stop if a row was missed.
+{
+  const l1 = officialWords.filter((w) => w.level === 1).length;
+  const l2 = officialWords.filter((w) => w.level === 2).length;
+  const continuous = officialWords.every((w, i) => w.n === i + 1);
+  if (l1 !== 300 || l2 !== 200 || !continuous) throw new Error(`official word list: L1 ${l1}, L2 ${l2}, numbered 1… continuously: ${continuous}`);
+}
 const readingText = splitByHeadings(pdfPages(356, 376), [
   'HSK（一级）认读字',
   'HSK（二级）认读字',
@@ -221,6 +238,8 @@ const hsk = {
   },
   writingChars: { '1-2': writingChars12 },
   readingChars,
+  /** The official HSK 1 (1–300) and HSK 2 (301–500) word list, in syllabus order. */
+  words: officialWords,
 };
 await writeFile(path.join(OUT, 'core', 'hsk.json'), JSON.stringify(hsk));
 

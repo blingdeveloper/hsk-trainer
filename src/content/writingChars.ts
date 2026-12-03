@@ -1,9 +1,23 @@
 import { assetUrl } from '../lib/assets';
 import type { LevelId } from './types';
 
+/** One row of the official HSK 3.0 word list (syllabus 2025-11): HSK 1 is 1–300, HSK 2 is 301–500. */
+export interface OfficialWord {
+  n: number;
+  level: 1 | 2;
+  word: string;
+  /** Sense number for words listed twice (点1 / 点2). */
+  sense?: number;
+  /** Pinyin exactly as the syllabus gives it (谁 "shéi/shuí"). */
+  pinyin: string;
+  /** Part of speech as the syllabus gives it (名, 动, 量、（名）…). */
+  pos: string;
+}
+
 interface HskPack {
   writingChars: Record<string, string[]>;
   readingChars: Record<string, string[]>;
+  words: OfficialWord[];
 }
 
 let pack: Promise<HskPack> | undefined;
@@ -24,4 +38,15 @@ export async function loadWritingChars(level: LevelId): Promise<string[]> {
   if (level === 2) return all;
   const l1 = new Set(readingChars[1]);
   return all.filter((c) => l1.has(c));
+}
+
+/** The official word list for a level: HSK 1 gives its 300 words; HSK 2 gives all 500 (the HSK 2 exam includes HSK 1 words). */
+export async function loadOfficialWords(level: LevelId): Promise<OfficialWord[]> {
+  const { words } = await loadPack();
+  return words.filter((w) => w.level <= level);
+}
+
+/** All 100 writing characters (书写字, HSK 1–2), to mark which characters the writing exam can ask for. */
+export async function loadAllWritingChars(): Promise<string[]> {
+  return (await loadPack()).writingChars['1-2'];
 }
