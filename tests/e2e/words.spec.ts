@@ -100,3 +100,10 @@ test('word pages show the syllabus pinyin exactly, and the official details', as
   await page.goto('./#/words/14'); // 不客气 has no part of speech in the syllabus
   await expect(page.getByTestId('word-official')).toHaveText('Official word #14 · HSK 1');
 });
+
+test('words show checked meanings where the dictionary would mislead', async ({ page }) => {
+  await page.goto('./#/words');
+  await page.getByTestId('words-filter').fill('还是');
+  const item = page.getByRole('list', { name: 'Words to write' }).getByRole('link').filter({ has: page.locator('.han', { hasText: /^还是$/ }) });
+  await expect(item).toContainText('or (in questions');
+});

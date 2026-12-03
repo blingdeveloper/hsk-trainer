@@ -73,3 +73,27 @@ describe('the official HSK 1–2 word list', () => {
     expect(characterSense(dict, '觉', 'jiào')?.meaning).toMatch(/sleep/);
   });
 });
+
+describe('checked word meanings', () => {
+  it('each is keyed by an official word number and names that word', async () => {
+    const { WORD_MEANINGS } = await import('../../src/content/wordMeanings');
+    const hsk = JSON.parse((await import('node:fs')).readFileSync('public/packs/core/hsk.json', 'utf8'));
+    for (const [n, m] of Object.entries(WORD_MEANINGS)) {
+      const w = hsk.words.find((x: { n: number }) => x.n === Number(n));
+      expect(w?.word, `#${n}`).toBe(m.word);
+      expect(m.meaning.trim()).not.toBe('');
+    }
+  });
+
+  it('no official word shows slang, a bare cross-reference or a pronunciation note as its meaning', async () => {
+    const { Dictionary } = await import('../../src/features/dictionary/dictionary');
+    const { officialWritingWords } = await import('../../src/content/writingWords');
+    const fs = await import('node:fs');
+    const pack = JSON.parse(fs.readFileSync('public/packs/core/dict.json', 'utf8'));
+    const hsk = JSON.parse(fs.readFileSync('public/packs/core/hsk.json', 'utf8'));
+    const bad = officialWritingWords(new Dictionary(pack.entries, pack.meta), hsk.words).filter((w) =>
+      /\bslang\b|sexual|erotic|erhua (variant|form) of|also pronounced|also pr\.|reactionary|Shadowsocks/i.test(w.meaning),
+    );
+    expect(bad.map((w) => `#${w.n} ${w.word}: ${w.meaning}`)).toEqual([]);
+  });
+});

@@ -1,4 +1,5 @@
 import { assetUrl } from '../../lib/assets';
+import { loadOfficialWords } from '../../content/writingChars';
 
 export interface DictionaryEntry {
   simplified: string;
@@ -26,6 +27,9 @@ export class Dictionary {
   private byChar = new Map<string, string[]>();
   /** Traditional form → simplified form, for words whose forms differ (學 → 学). */
   private tradToSimp = new Map<string, string>();
+
+  /** Official HSK 1–2 word → its pinyin exactly as the syllabus writes it (学生 → xuéshēng). */
+  private syllabus = new Map<string, string>();
 
   readonly meta: DictionaryMeta;
 
@@ -55,6 +59,16 @@ export class Dictionary {
         else this.byChar.set(ch, [word]);
       }
     }
+  }
+
+  /** Records the syllabus pinyin of the official words (see ./syllabus.ts). */
+  setSyllabus(words: { word: string; pinyin: string }[]): void {
+    for (const w of words) if (!this.syllabus.has(w.word)) this.syllabus.set(w.word, w.pinyin);
+  }
+
+  /** The syllabus pinyin of an official word, as the syllabus writes it; undefined for other words. */
+  syllabusPinyin(word: string): string | undefined {
+    return this.syllabus.get(word);
   }
 
   lookup(word: string): DictionaryEntry[] {
@@ -115,12 +129,18 @@ export function rank(e: DictionaryEntry): number {
 let loading: Promise<Dictionary> | undefined;
 
 export function loadDictionary(): Promise<Dictionary> {
-  loading ??= fetch(assetUrl('packs/core/dict.json'))
-    .then((res) => {
+  loading ??= Promise.all([
+    fetch(assetUrl('packs/core/dict.json')).then((res) => {
       if (!res.ok) throw new Error(`Dictionary pack failed to load (HTTP ${res.status})`);
       return res.json();
+    }),
+    loadOfficialWords(2),
+  ])
+    .then(([data, words]: [{ meta: DictionaryMeta; entries: Row[] }, { word: string; pinyin: string }[]]) => {
+      const dict = new Dictionary(data.entries, data.meta);
+      dict.setSyllabus(words);
+      return dict;
     })
-    .then((data: { meta: DictionaryMeta; entries: Row[] }) => new Dictionary(data.entries, data.meta))
     .catch((err) => {
       loading = undefined;
       throw err;

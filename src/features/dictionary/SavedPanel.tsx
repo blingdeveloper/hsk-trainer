@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { href } from '../../lib/router';
-import { wordPinyin } from '../../lib/pinyin';
+import { shownPinyin } from './syllabus';
 import type { SavedItem } from '../../db/db';
 import { listSaved, unsaveWord } from '../../db/saved';
 import HskTag from './HskTag';
@@ -49,7 +49,7 @@ export default function SavedPanel() {
                   <span className="han text-xl" lang="zh-CN">
                     {word}
                   </span>{' '}
-                  {entry && <span className="text-rose">{wordPinyin(word, entry.pinyin)}</span>} {dict && <HskTag level={dict.level(word)} />}
+                  {entry && dict && <span className="text-rose">{shownPinyin(dict, word, entry)}</span>} {dict && <HskTag level={dict.level(word)} />}
                   {entry && (
                     <span className="block truncate text-sm text-muted">
                       {entry.definitions

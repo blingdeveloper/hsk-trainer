@@ -28,6 +28,7 @@ The tables below are generated from the app's own data. `tests/unit/inventory.te
 | Syllabus words new at this level (found in CC-CEDICT) | 300 | 197 |
 | Official words to write (syllabus word list) | 300 (#1–300) | 500: HSK 1 300 (#1–300) + HSK 2 200 (#301–500) |
 | Writing characters with a checked meaning | 100 | 100 |
+| Official words with a checked English meaning (the rest from CC-CEDICT) | 68 | 134 |
 
 | Shared data | Amount |
 | --- | --- |
@@ -89,6 +90,14 @@ A mistake, a backup or a test failure that names an id points straight to the fi
   | 周 | "to make a circuit" | week |
 
   `tests/unit/dictionary.test.ts` keeps them fixed.
+- **Checked English meanings** (`src/content/wordMeanings.ts`, reviewed 2026-12-03). The Words tab and flashcards show the first senses of the dictionary entry, which for some words would mislead a learner. All 500 were read through, and a short meaning was written for the 134 where:
+  - the HSK sense was missing (想 "to want to; to miss", 还是 "or", 别 "don't", 本 "measure word for books");
+  - the first sense was rare or old (号 "to call out", 穿 "to bore through");
+  - the entry was only a cross-reference ("erhua variant of 好玩") or a pronunciation note;
+  - it included slang unsuitable for learners (本子, 开车, 绿茶, 机场).
+
+  Written for this app and checked against CC-CEDICT and each word's part of speech in the syllabus; not yet reviewed by a native speaker. `tests/unit/writing-words.test.ts` checks each is keyed to the right word, and that no word shows slang, a bare cross-reference or a pronunciation note.
+- **Lookup uses the same readings.** Where an official word appears in Lookup in its syllabus reading, the syllabus pinyin is shown (CC-CEDICT writes 学生 "xué sheng", the syllabus xuéshēng), and the entry page notes the dictionary's spelling. Searching with the syllabus tones finds the word (`tests/unit/syllabus-reading.test.ts`).
 
 **What the tests enforce on every question** (`tests/unit/content.test.ts`, `tests/unit/pinyin-content.test.ts`):
 1. **Level-only Chinese:** only characters from the level's syllabus lists, plus the characters of the level's syllabus words. The only exceptions are a few names (王, 李, 北京) and the radicals offered in Writing Part 1.

@@ -112,3 +112,14 @@ test('pronunciation works offline', async ({ page, context }) => {
   await page.getByTestId('speak').click();
   await expect.poll(() => played(page)).toHaveLength(1);
 });
+
+test('Lookup shows the syllabus reading of official words, with the same speaker', async ({ page }) => {
+  await page.goto('./#/write');
+  await page.getByRole('searchbox', { name: 'Search by pinyin or English' }).fill('xuesheng');
+  const result = page.getByTestId('search-result').filter({ has: page.locator('.han', { hasText: /^学生$/ }) });
+  await expect(result).toContainText('xuéshēng');
+  await result.click();
+  await expect(page.getByTestId('entry-pinyin').first()).toHaveText('xuéshēng');
+  await expect(page.getByTestId('syllabus-note').first()).toContainText('CC-CEDICT writes it xuésheng');
+  if ('学生|xuéshēng' in index.clips) await expect(page.getByTestId('speak').first()).toHaveAttribute('aria-label', 'Play the pronunciation of 学生');
+});

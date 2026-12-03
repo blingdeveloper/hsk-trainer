@@ -1,11 +1,12 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { href } from '../../lib/router';
-import { wordPinyin } from '../../lib/pinyin';
 import { useLevel } from '../../lib/useSettings';
 import HskTag from './HskTag';
 import { definitionText } from './format';
 import { searchIndex, type SearchResult } from './search';
 import { useDictionary } from './useDictionary';
+import { shownPinyin } from './syllabus';
+import type { Dictionary } from './dictionary';
 
 const PAGE = 20;
 // Kept while the app is open, so coming back from an entry shows the same results.
@@ -60,13 +61,13 @@ export default function SearchPanel() {
         </p>
       )}
       {groups.map((g) => (
-        <ResultGroup key={`${g}:${deferred}`} kind={g} results={results![g]} />
+        <ResultGroup key={`${g}:${deferred}`} dict={dict!} kind={g} results={results![g]} />
       ))}
     </section>
   );
 }
 
-function ResultGroup({ kind, results }: { kind: 'pinyin' | 'english'; results: SearchResult[] }) {
+function ResultGroup({ dict, kind, results }: { dict: Dictionary; kind: 'pinyin' | 'english'; results: SearchResult[] }) {
   const [shown, setShown] = useState(PAGE);
   const label = kind === 'pinyin' ? 'Pinyin matches' : 'English matches';
   return (
@@ -82,7 +83,7 @@ function ResultGroup({ kind, results }: { kind: 'pinyin' | 'english'; results: S
               className="block rounded-2xl border border-line px-4 py-3 transition hover:-translate-y-0.5 hover:border-rose/40 hover:bg-blush"
               data-testid="search-result"
             >
-              <span className="han text-xl" lang="zh-CN">{r.word}</span> <span className="text-rose">{wordPinyin(r.word, r.entry.pinyin)}</span>{' '}
+              <span className="han text-xl" lang="zh-CN">{r.word}</span> <span className="text-rose">{shownPinyin(dict, r.word, r.entry)}</span>{' '}
               <HskTag level={r.level} via={r.via} />
               <span className="block truncate text-sm text-muted">
                 {r.entry.definitions

@@ -6,6 +6,7 @@ import { SOURCES } from '../../src/content/sources';
 import { mockPapers } from '../../src/features/exam/papers';
 import type { LevelId, PracticeSet } from '../../src/content/types';
 import { CHAR_MEANINGS } from '../../src/content/charMeanings';
+import { WORD_MEANINGS } from '../../src/content/wordMeanings';
 
 // Keeps the inventory table in docs/content-and-sources.md true to the app's real data.
 // If this fails after a content change, regenerate the table with:  UPDATE_DOCS=1 npx vitest run tests/unit/inventory.test.ts
@@ -47,6 +48,8 @@ function inventory(): string {
   };
   both('Official words to write (syllabus word list)', (l) => (l === 1 ? range(1) : `${official.length}: HSK 1 ${range(1)} + HSK 2 ${range(2)}`));
   rows.push(`| Writing characters with a checked meaning | ${Object.keys(CHAR_MEANINGS).length} | ${Object.keys(CHAR_MEANINGS).length} |`);
+  const checkedWords = (l: number) => Object.keys(WORD_MEANINGS).filter((n) => official.find((w) => w.n === Number(n))!.level <= l).length;
+  both('Official words with a checked English meaning (the rest from CC-CEDICT)', (l) => checkedWords(l));
 
   const other = [
     '',

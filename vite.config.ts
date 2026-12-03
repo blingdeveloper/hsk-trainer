@@ -37,7 +37,7 @@ export default defineConfig({
       manifest: {
         name: 'HSK Trainer',
         short_name: 'HSK Trainer',
-        description: 'Free HSK 1 and HSK 2 practice in the HSK 3.0 format: mock exams, writing practice and an offline dictionary.',
+        description: 'Free HSK 1 and HSK 2 practice in the HSK 3.0 format: mock exams, flashcards with pronunciation, writing practice and an offline dictionary.',
         id: './',
         start_url: './',
         scope: './',

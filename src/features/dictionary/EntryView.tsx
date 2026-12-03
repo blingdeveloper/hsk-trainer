@@ -6,6 +6,8 @@ import { useDictionary } from './useDictionary';
 import type { Dictionary } from './dictionary';
 import { definitionText, formatDefinition, type Segment } from './format';
 import { wordPinyin } from '../../lib/pinyin';
+import { shownPinyin, syllabusReading } from './syllabus';
+import SpeakButton from '../../ui/SpeakButton';
 import HskTag from './HskTag';
 
 export default function EntryView({ word: requested }: { word: string }) {
@@ -94,9 +96,17 @@ function Entry({ dict, word, typedTraditional }: { dict: Dictionary; word: strin
           <ol className="mt-4 space-y-3">
             {entries.map((e, i) => (
               <li key={i} className="border-t border-line pt-3 first:border-0 first:pt-0">
-                <p className="text-xl font-medium text-rose" data-testid="entry-pinyin">
-                  {wordPinyin(word, e.pinyin)}
-                </p>
+                <div className="flex items-center gap-2">
+                  <p className="text-xl font-medium text-rose" data-testid="entry-pinyin">
+                    {shownPinyin(dict, word, e)}
+                  </p>
+                  <SpeakButton text={word} pinyin={shownPinyin(dict, word, e)} size="sm" />
+                </div>
+                {syllabusReading(dict, word, e) && syllabusReading(dict, word, e)!.normalize('NFC') !== wordPinyin(word, e.pinyin).normalize('NFC') && (
+                  <p className="text-xs text-muted" data-testid="syllabus-note">
+                    The HSK syllabus reading. CC-CEDICT writes it {wordPinyin(word, e.pinyin)}.
+                  </p>
+                )}
                 <Definitions definitions={e.definitions} />
               </li>
             ))}
@@ -154,7 +164,7 @@ function Entry({ dict, word, typedTraditional }: { dict: Dictionary; word: strin
                 return (
                   <li key={w}>
                     <a href={href({ name: 'entry', word: w })} className="block rounded-2xl border border-line px-4 py-3 transition hover:-translate-y-0.5 hover:border-rose/40 hover:bg-blush">
-                      <span className="han text-xl" lang="zh-CN">{w}</span> <span className="text-rose">{wordPinyin(w, first.pinyin)}</span>{' '}
+                      <span className="han text-xl" lang="zh-CN">{w}</span> <span className="text-rose">{shownPinyin(dict, w, first)}</span>{' '}
                       <HskTag level={dict.level(w)} />
                       <span className="block truncate text-sm text-muted">{first.definitions.filter((d) => !d.startsWith('CL:')).slice(0, 2).map(definitionText).join('; ')}</span>
                     </a>

@@ -1,6 +1,7 @@
 // Search the offline dictionary by pinyin ("nihao", "xie3", "mā") or English ("write").
 // Everything runs on the device, using the CC-CEDICT pack that is already loaded.
 import { isProper, isVariantOnly, rank, type Dictionary, type DictionaryEntry } from './dictionary';
+import { splitSyllabusPinyin, syllabusReading } from './syllabus';
 
 export interface SearchResult {
   word: string;
@@ -87,7 +88,10 @@ export class DictionarySearch {
       const someHskReading = entries.some((e) => e.hskReading);
       for (const entry of entries) {
         if (isVariantOnly(entry)) continue;
-        const syllables = entry.pinyin.split(' ').map(parseSyllable).filter((s): s is Syllable => !!s);
+        // Official words are matched by their syllabus reading (学生 xué shēng, not the dictionary's xué sheng).
+        const syllabus = syllabusReading(dict, word, entry);
+        const split = syllabus ? splitSyllabusPinyin(syllabus, entry.pinyin.split(' ')) : undefined;
+        const syllables = (split ?? entry.pinyin.split(' ')).map(parseSyllable).filter((s): s is Syllable => !!s);
         if (!syllables.length) continue;
         // A level belongs to the HSK reading: 写 xiě is HSK 1, 写 xiè isn't.
         const isTheReading = entry.hskReading || (!someHskReading && !isProper(entry));
