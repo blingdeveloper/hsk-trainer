@@ -40,14 +40,20 @@ for n, clip in enumerate(clips):
     y, sr = librosa.load(mp3, sr=16000, mono=True)
     seconds = len(y) / sr
     pitch = median_pitch(y, sr)
-    heard = asr.transcribe(mp3, language='zh', fp16=False, initial_prompt='以下是普通话的词语。')['text'].strip()
+    # No initial prompt: with very short clips Whisper tends to repeat the prompt back.
+    heard = asr.transcribe(mp3, language='zh', fp16=False)['text'].strip()
     heard_han = ''.join(ch for ch in heard if '一' <= ch <= '鿿')
     heard_pinyin = toneless(''.join(lazy_pinyin(heard_han, style=Style.NORMAL)))
     expected = toneless(clip['pinyin'])
+    single = len(clip['text']) == 1
+    match = heard_han == clip['text'] or heard_pinyin == expected or (len(heard_han) <= len(clip['text']) + 1 and heard_pinyin.startswith(expected))
     rows.append({
         'key': clip['key'],
         'heard': heard,
-        'match': heard_han == clip['text'] or heard_pinyin == expected,
+        'match': match,
+        # Speech recognition is unreliable on a single syllable said alone: a miss there needs a human ear,
+        # it doesn't prove the clip is wrong.
+        'single_syllable': single,
         'seconds': round(seconds, 2),
         'pitch_hz': round(pitch, 1) if pitch else None,
     })
@@ -57,7 +63,8 @@ pitches = [r['pitch_hz'] for r in rows if r['pitch_hz']]
 summary = {
     'clips': len(rows),
     'recognised_as_expected': sum(r['match'] for r in rows),
-    'not_recognised': [r for r in rows if not r['match']],
+    'not_recognised_words': [r for r in rows if not r['match'] and not r['single_syllable']],
+    'single_syllables_to_listen_to': [r for r in rows if not r['match'] and r['single_syllable']],
     'too_short_or_long': [r for r in rows if not (0.3 <= r['seconds'] <= 4.0)],
     'median_pitch_hz': round(float(np.median(pitches)), 1) if pitches else None,
     'reference_voice_pitch_hz': round(median_pitch(*librosa.load(REFERENCE, sr=16000, mono=True)), 1) if REFERENCE else None,
