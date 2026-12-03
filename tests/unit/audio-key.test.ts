@@ -42,6 +42,17 @@ describe('what the voice model is told to say', () => {
     expect(sent('去年')).toBe('去年');
   });
 
+  it('can leave neutral tones to the model, for the second try', () => {
+    const natural = (w: string) => voiceText(w, word(w).syllables, readingsOf, { neutralFromContext: true }).text;
+    expect(natural('孩子')).toBe('孩子');
+    expect(natural('东西')).toBe('东西');
+    expect(natural('觉得')).toBe('[j][ué]得');
+    expect(natural('不客气')).toBe('[b][ú]客气');
+    // Readings that aren't neutral tones are still forced.
+    expect(voiceText('只', ['zhī'], readingsOf, { neutralFromContext: true }).text).toBe('[zh][ī]');
+    expect(natural('一下')).toBe('[y][í]下');
+  });
+
   it('keeps the -r ending as 儿', () => {
     expect(sent('一会儿')).toBe('[y][í][h][uì]儿');
   });

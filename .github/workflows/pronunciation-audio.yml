@@ -1,5 +1,5 @@
-# Makes the pronunciation clips for the app with Fun-CosyVoice 3 (FunAudioLLM, Apache-2.0), on a
-# temporary GitHub machine, so nothing needs installing on anyone's computer.
+# Makes the pronunciation clips for the app with Fun-CosyVoice 3 (FunAudioLLM, Apache-2.0), on
+# temporary GitHub machines, so nothing needs installing on anyone's computer.
 # How it works, how to run it and how to check the result: docs/pronunciation-audio.md
 #
 # Safety:
@@ -8,7 +8,7 @@
 #    CosyVoice code can't use it. No secrets are needed or used.
 #  - Every outside piece is pinned: actions by commit, CosyVoice code by commit, the model by
 #    revision, Python packages by version (the full installed list is saved with the results).
-#  - The machine is thrown away afterwards. The only output is a downloadable artifact.
+#  - The machines are thrown away afterwards. The only output is a downloadable artifact.
 name: Pronunciation audio
 
 on:
@@ -19,11 +19,6 @@ on:
         type: choice
         options: [sample, all]
         default: sample
-      method:
-        description: 'cross_lingual (recommended for single words) or zero_shot; compare makes both (sample only)'
-        type: choice
-        options: [cross_lingual, zero_shot, compare]
-        default: cross_lingual
 
 permissions:
   contents: read
@@ -37,11 +32,17 @@ env:
   COSYVOICE_COMMIT: 074ca6dc9e80a2f424f1f74b48bdd7d3fea531cc
   MODEL_REPO: FunAudioLLM/Fun-CosyVoice3-0.5B-2512
   MODEL_REVISION: 29e01c4e8d000f4bcd70751be16fa94bf3d85a18
+  SHARDS: 4
 
 jobs:
+  # Four machines each make and check a quarter of the clips.
   audio:
     runs-on: ubuntu-24.04
     timeout-minutes: 340
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - name: Check out this app
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -56,8 +57,9 @@ jobs:
 
       - name: List the clips and what the voice is told to say
         run: |
-          node scripts/build-audio/clips.mjs ${{ inputs.scope == 'sample' && '--sample' || '' }} > "$RUNNER_TEMP/clips.json"
-          node -e "const l=require(process.argv[1]); console.log(l.length + ' clips'); for (const c of l.slice(0, 10)) console.log(c.key, '←', c.voice.text)" "$RUNNER_TEMP/clips.json"
+          mkdir -p "$RUNNER_TEMP/shard"
+          node scripts/build-audio/clips.mjs ${{ inputs.scope == 'sample' && '--sample' || '' }} > "$RUNNER_TEMP/shard/clips.json"
+          node -e "const l=require(process.argv[1]); console.log(l.length + ' clips'); for (const c of l.slice(0, 10)) console.log(c.key, '←', c.voice.text, c.voiceNatural ? '(or ' + c.voiceNatural.text + ')' : '')" "$RUNNER_TEMP/shard/clips.json"
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -82,49 +84,72 @@ jobs:
           pip install torch==2.3.1 torchaudio==2.3.1 --index-url https://download.pytorch.org/whl/cpu
           grep -v -E '^(--extra-index-url|deepspeed|onnxruntime-gpu|tensorrt|gradio|fastapi|grpcio|uvicorn|torch==|torchaudio==)' requirements.txt > requirements-cpu.txt
           pip install -r requirements-cpu.txt onnxruntime==1.18.0 pypinyin==0.53.0
-          pip freeze > "$RUNNER_TEMP/pip-freeze.txt"
+          pip freeze > "$RUNNER_TEMP/shard/pip-freeze.txt"
 
       - name: Download the model at a fixed revision
         run: |
           python -c "from huggingface_hub import snapshot_download; snapshot_download('$MODEL_REPO', revision='$MODEL_REVISION', local_dir='$RUNNER_TEMP/model')"
-          (cd "$RUNNER_TEMP/model" && find . -type f ! -path './.cache/*' -exec sha256sum {} + | sort -k2) > "$RUNNER_TEMP/model-files.sha256"
-          cat "$RUNNER_TEMP/model-files.sha256"
+          (cd "$RUNNER_TEMP/model" && find . -type f ! -path './.cache/*' -exec sha256sum {} + | sort -k2) > "$RUNNER_TEMP/shard/model-files.sha256"
+          cat "$RUNNER_TEMP/shard/model-files.sha256"
 
-      - name: Make the clips
+      - name: Make and check the clips (up to four tries each)
         working-directory: ${{ runner.temp }}/cosyvoice
         run: |
-          for m in ${{ inputs.method == 'compare' && 'cross_lingual zero_shot' || inputs.method }}; do
-            python "$GITHUB_WORKSPACE/scripts/build-audio/synthesize.py" "$RUNNER_TEMP/clips.json" "$RUNNER_TEMP/out-$m" "$RUNNER_TEMP/model" "$m"
-          done
+          python "$GITHUB_WORKSPACE/scripts/build-audio/synthesize.py" "$RUNNER_TEMP/shard/clips.json" "$RUNNER_TEMP/shard/out" \
+            "$RUNNER_TEMP/model" "$RUNNER_TEMP/shard/results-${{ matrix.shard }}.json" ${{ matrix.shard }} "$SHARDS"
 
-      - name: Check the clips (speech recognition, pitch, length)
-        run: |
-          for m in ${{ inputs.method == 'compare' && 'cross_lingual zero_shot' || inputs.method }}; do
-            python "$GITHUB_WORKSPACE/scripts/build-audio/verify.py" "$RUNNER_TEMP/clips.json" "$RUNNER_TEMP/out-$m" "$RUNNER_TEMP/report-$m.json" medium "$RUNNER_TEMP/cosyvoice/asset/zero_shot_prompt.wav"
-          done
+      - name: Upload this machine's clips
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/shard
+          retention-days: 3
 
-      - name: Pack the clips for the app
+  # One small job puts the four parts together.
+  pack:
+    needs: audio
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out this app
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Collect the four parts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: shard-*
+          path: ${{ runner.temp }}/all
+          merge-multiple: true
+
+      - name: Pack the clips that passed
         run: |
-          M=${{ inputs.method == 'compare' && 'cross_lingual' || inputs.method }}
+          A="$RUNNER_TEMP/all"
           cat > "$RUNNER_TEMP/provenance.json" <<EOF
           {
             "provider": "Fun-CosyVoice 3 (FunAudioLLM), Apache-2.0",
             "model": "$MODEL_REPO@$MODEL_REVISION",
             "code": "FunAudioLLM/CosyVoice@$COSYVOICE_COMMIT",
             "voice": "CosyVoice's own reference voice (asset/zero_shot_prompt.wav, Apache-2.0)",
-            "method": "$M. Each clip spoken in its HSK 3.0 syllabus reading; readings forced with pinyin where a character could be read another way. Speed 0.9.",
+            "method": "Cross-lingual mode. Each clip spoken in its HSK 3.0 syllabus reading; readings forced with pinyin where a character could be read another way (or, if that failed the check, neutral tones left to the model). Speed 0.9. Only clips that passed the automatic check are included.",
             "generated": "$(date -u +%Y-%m-%d)",
             "workflowRun": "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID",
             "scope": "${{ inputs.scope }}"
           }
           EOF
-          node scripts/build-audio/pack.mjs "$RUNNER_TEMP/clips.json" "$RUNNER_TEMP/out-$M" "$RUNNER_TEMP/provenance.json" "$RUNNER_TEMP/pack"
-          cp "$RUNNER_TEMP"/report-*.json "$RUNNER_TEMP/clips.json" "$RUNNER_TEMP/pip-freeze.txt" "$RUNNER_TEMP/model-files.sha256" "$RUNNER_TEMP/pack/"
-          for d in "$RUNNER_TEMP"/out-*; do mkdir -p "$RUNNER_TEMP/pack/listen/$(basename "$d")" && cp "$d"/*.mp3 "$RUNNER_TEMP/pack/listen/$(basename "$d")/"; done
+          mkdir -p "$RUNNER_TEMP/pack"
+          node scripts/build-audio/pack.mjs "$A/clips.json" "$A/out" "$RUNNER_TEMP/provenance.json" "$RUNNER_TEMP/pack" "$A"/results-*.json
+          cp "$A/clips.json" "$A/pip-freeze.txt" "$A/model-files.sha256" "$A"/results-*.json "$RUNNER_TEMP/pack/"
+          mkdir -p "$RUNNER_TEMP/pack/listen" && cp "$A"/out/*.mp3 "$RUNNER_TEMP/pack/listen/"
 
       - name: Upload the results
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: pronunciation-audio-${{ inputs.scope }}-${{ inputs.method }}
+          name: pronunciation-audio-${{ inputs.scope }}
           path: ${{ runner.temp }}/pack
           retention-days: 30

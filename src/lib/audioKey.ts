@@ -46,13 +46,28 @@ export interface VoiceText {
   unforced: string[];
 }
 
+/** "shēng" → "sheng": the syllable without its tone mark (ü kept). */
+function toneless(s: string): string {
+  return s.normalize('NFD').replace(/[\u0300\u0301\u0304\u030c]/g, '').normalize('NFC');
+}
+
 /**
  * Writes a word for the model: each character stays as it is, unless its reading needs forcing
  * (it has more than one reading, or the word changes its tone, as in 一下 yíxià or 爸爸 bàba),
  * in which case it becomes its pinyin tokens.
  * `readingsOf(char)` gives a character's own readings from the dictionary.
+ *
+ * With `neutralFromContext`, a neutral-tone syllable that is otherwise one of the character's own
+ * readings (子 zi in 孩子, 西 xi in 东西, 得 de in 觉得) is left as the character, for the model to
+ * say from the word, as people do. The build tries this only when the forced version fails its
+ * check: forcing a neutral tone sometimes garbles the word.
  */
-export function voiceText(text: string, syllables: string[], readingsOf: (c: string) => string[]): VoiceText {
+export function voiceText(
+  text: string,
+  syllables: string[],
+  readingsOf: (c: string) => string[],
+  { neutralFromContext = false } = {},
+): VoiceText {
   const chars = [...text];
   const forced: string[] = [];
   const unforced: string[] = [];
@@ -63,6 +78,8 @@ export function voiceText(text: string, syllables: string[], readingsOf: (c: str
     const readings = new Set(readingsOf(c).map((r) => r.normalize('NFC').toLowerCase()));
     const needsForcing = readings.size !== 1 || !readings.has(syl);
     if (!needsForcing) return c;
+    const isNeutral = toneless(syl) === syl;
+    if (neutralFromContext && isNeutral && [...readings].some((r) => toneless(r) === syl)) return c;
     const t = pinyinTokens(syl);
     if (!t) {
       unforced.push(`${c} ${syl}`);

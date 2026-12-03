@@ -1,6 +1,8 @@
 // Step 1 of 3 of the pronunciation audio build (see docs/pronunciation-audio.md).
 // Lists every clip to make: each official HSK 1–2 word (syllabus pinyin) and each reading of the
-// 100 writing characters, with the exact text the voice model is given.
+// 100 writing characters, with the exact text the voice model is given: `voice` (every reading that
+// could go wrong forced) and, where different, `voiceNatural` (neutral tones left to the model), which
+// the build tries only if the forced version fails its check.
 // Usage: node scripts/build-audio/clips.mjs [--sample] > clips.json
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'vite';
@@ -26,17 +28,23 @@ const dict = new Dictionary(pack.entries, pack.meta);
 /** A character's own readings: real dictionary entries, not names or "variant of" cross-references. */
 const readingsOf = (c) => [...new Set(dict.lookup(c).filter((e) => !isVariantOnly(e) && !isProper(e)).map((e) => e.pinyin.toLowerCase()))];
 
+const voices = (text, syllables) => {
+  const voice = voiceText(text, syllables, readingsOf);
+  const natural = voiceText(text, syllables, readingsOf, { neutralFromContext: true });
+  return natural.text === voice.text ? { voice } : { voice, voiceNatural: natural };
+};
+
 const clips = new Map();
 for (const w of officialWritingWords(dict, hsk.words)) {
   const pinyin = w.pinyin.split('/')[0];
   const key = audioKey(w.word, pinyin);
-  if (!clips.has(key)) clips.set(key, { key, text: w.word, pinyin, syllables: w.syllables, source: `official word #${w.n}`, voice: voiceText(w.word, w.syllables, readingsOf) });
+  if (!clips.has(key)) clips.set(key, { key, text: w.word, pinyin, syllables: w.syllables, source: `official word #${w.n}`, ...voices(w.word, w.syllables) });
 }
 for (const [c, m] of Object.entries(CHAR_MEANINGS)) {
   for (const reading of m.pinyin.split(' / ')) {
     if (reading === 'r') continue; // the -r ending isn't said on its own
     const key = audioKey(c, reading);
-    if (!clips.has(key)) clips.set(key, { key, text: c, pinyin: reading, syllables: [reading], source: 'writing character', voice: voiceText(c, [reading], readingsOf) });
+    if (!clips.has(key)) clips.set(key, { key, text: c, pinyin: reading, syllables: [reading], source: 'writing character', ...voices(c, [reading]) });
   }
 }
 
