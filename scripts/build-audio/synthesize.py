@@ -11,7 +11,10 @@ import os
 import subprocess
 import sys
 
-sys.path.append('third_party/Matcha-TTS')
+# This script lives in the app's repository but runs inside the CosyVoice checkout (the current
+# folder), so make CosyVoice's own code importable.
+sys.path.insert(0, os.getcwd())
+sys.path.append(os.path.join(os.getcwd(), 'third_party/Matcha-TTS'))
 import torch  # noqa: E402
 import torchaudio  # noqa: E402
 from cosyvoice.cli.cosyvoice import AutoModel  # noqa: E402
