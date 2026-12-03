@@ -60,7 +60,8 @@ function toneless(s: string): string {
  * With `neutralFromContext`, a neutral-tone syllable that is otherwise one of the character's own
  * readings (子 zi in 孩子, 西 xi in 东西, 得 de in 觉得) is left as the character, for the model to
  * say from the word, as people do. The build tries this only when the forced version fails its
- * check: forcing a neutral tone sometimes garbles the word.
+ * check: forcing a neutral tone sometimes garbles the word. It never applies to a character on its
+ * own (得 de said alone), where there is no word to take the tone from.
  */
 export function voiceText(
   text: string,
@@ -79,7 +80,7 @@ export function voiceText(
     const needsForcing = readings.size !== 1 || !readings.has(syl);
     if (!needsForcing) return c;
     const isNeutral = toneless(syl) === syl;
-    if (neutralFromContext && isNeutral && [...readings].some((r) => toneless(r) === syl)) return c;
+    if (neutralFromContext && chars.length > 1 && isNeutral && [...readings].some((r) => toneless(r) === syl)) return c;
     const t = pinyinTokens(syl);
     if (!t) {
       unforced.push(`${c} ${syl}`);

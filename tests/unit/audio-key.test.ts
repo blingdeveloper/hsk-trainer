@@ -51,6 +51,8 @@ describe('what the voice model is told to say', () => {
     // Readings that aren't neutral tones are still forced.
     expect(voiceText('只', ['zhī'], readingsOf, { neutralFromContext: true }).text).toBe('[zh][ī]');
     expect(natural('一下')).toBe('[y][í]下');
+    // A character said on its own has no word to take the tone from.
+    expect(voiceText('得', ['de'], readingsOf, { neutralFromContext: true }).text).toBe('[d][e]');
   });
 
   it('keeps the -r ending as 儿', () => {
