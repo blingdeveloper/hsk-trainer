@@ -1,0 +1,114 @@
+# Makes the pronunciation clips for the app with Fun-CosyVoice 3 (FunAudioLLM, Apache-2.0), on a
+# temporary GitHub machine, so nothing needs installing on anyone's computer.
+# How it works, how to run it and how to check the result: docs/pronunciation-audio.md
+#
+# Safety:
+#  - Runs only when started by hand (Actions → Pronunciation audio → Run workflow).
+#  - Read-only access to this repository; the token isn't kept in the checkout, so the downloaded
+#    CosyVoice code can't use it. No secrets are needed or used.
+#  - Every outside piece is pinned: actions by commit, CosyVoice code by commit, the model by
+#    revision, Python packages by version (the full installed list is saved with the results).
+#  - The machine is thrown away afterwards. The only output is a downloadable artifact.
+name: Pronunciation audio
+
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: 'sample = 8 test words to listen to first; all = every clip'
+        type: choice
+        options: [sample, all]
+        default: sample
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pronunciation-audio
+  cancel-in-progress: false
+
+env:
+  COSYVOICE_REPO: https://github.com/FunAudioLLM/CosyVoice.git
+  COSYVOICE_COMMIT: 074ca6dc9e80a2f424f1f74b48bdd7d3fea531cc
+  MODEL_REPO: FunAudioLLM/Fun-CosyVoice3-0.5B-2512
+  MODEL_REVISION: 29e01c4e8d000f4bcd70751be16fa94bf3d85a18
+
+jobs:
+  audio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    steps:
+      - name: Check out this app
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: List the clips and what the voice is told to say
+        run: |
+          node scripts/build-audio/clips.mjs ${{ inputs.scope == 'sample' && '--sample' || '' }} > "$RUNNER_TEMP/clips.json"
+          node -e "const l=require(process.argv[1]); console.log(l.length + ' clips'); for (const c of l.slice(0, 10)) console.log(c.key, '←', c.voice.text)" "$RUNNER_TEMP/clips.json"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.10'
+
+      - name: Get CosyVoice at a fixed commit
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+          git clone --filter=blob:none "$COSYVOICE_REPO" "$RUNNER_TEMP/cosyvoice"
+          cd "$RUNNER_TEMP/cosyvoice"
+          git checkout --detach "$COSYVOICE_COMMIT"
+          git submodule update --init --recursive
+
+      - name: Install (CPU only; GPU-only packages left out)
+        working-directory: ${{ runner.temp }}/cosyvoice
+        run: |
+          pip install --upgrade pip==24.3.1
+          pip install torch==2.3.1 torchaudio==2.3.1 --index-url https://download.pytorch.org/whl/cpu
+          grep -v -E '^(--extra-index-url|deepspeed|onnxruntime-gpu|tensorrt|gradio|fastapi|grpcio|uvicorn|torch==|torchaudio==)' requirements.txt > requirements-cpu.txt
+          pip install -r requirements-cpu.txt onnxruntime==1.18.0 pypinyin==0.53.0
+          pip freeze > "$RUNNER_TEMP/pip-freeze.txt"
+
+      - name: Download the model at a fixed revision
+        run: |
+          python -c "from huggingface_hub import snapshot_download; snapshot_download('$MODEL_REPO', revision='$MODEL_REVISION', local_dir='$RUNNER_TEMP/model')"
+          (cd "$RUNNER_TEMP/model" && find . -type f ! -path './.cache/*' -exec sha256sum {} + | sort -k2) > "$RUNNER_TEMP/model-files.sha256"
+          cat "$RUNNER_TEMP/model-files.sha256"
+
+      - name: Make the clips
+        working-directory: ${{ runner.temp }}/cosyvoice
+        run: python "$GITHUB_WORKSPACE/scripts/build-audio/synthesize.py" "$RUNNER_TEMP/clips.json" "$RUNNER_TEMP/out" "$RUNNER_TEMP/model"
+
+      - name: Check the clips (speech recognition, pitch, length)
+        run: python "$GITHUB_WORKSPACE/scripts/build-audio/verify.py" "$RUNNER_TEMP/clips.json" "$RUNNER_TEMP/out" "$RUNNER_TEMP/report.json"
+
+      - name: Pack the clips for the app
+        run: |
+          cat > "$RUNNER_TEMP/provenance.json" <<EOF
+          {
+            "provider": "Fun-CosyVoice 3 (FunAudioLLM), Apache-2.0",
+            "model": "$MODEL_REPO@$MODEL_REVISION",
+            "code": "FunAudioLLM/CosyVoice@$COSYVOICE_COMMIT",
+            "voice": "CosyVoice's own reference voice (asset/zero_shot_prompt.wav, Apache-2.0)",
+            "method": "Each clip spoken in its HSK 3.0 syllabus reading; readings forced with pinyin where a character could be read another way. Speed 0.9.",
+            "generated": "$(date -u +%Y-%m-%d)",
+            "workflowRun": "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID",
+            "scope": "${{ inputs.scope }}"
+          }
+          EOF
+          node scripts/build-audio/pack.mjs "$RUNNER_TEMP/clips.json" "$RUNNER_TEMP/out" "$RUNNER_TEMP/provenance.json" "$RUNNER_TEMP/pack"
+          cp "$RUNNER_TEMP/report.json" "$RUNNER_TEMP/clips.json" "$RUNNER_TEMP/pip-freeze.txt" "$RUNNER_TEMP/model-files.sha256" "$RUNNER_TEMP/pack/"
+          mkdir -p "$RUNNER_TEMP/pack/listen" && cp "$RUNNER_TEMP"/out/*.mp3 "$RUNNER_TEMP/pack/listen/"
+
+      - name: Upload the results
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pronunciation-audio-${{ inputs.scope }}
+          path: ${{ runner.temp }}/pack
+          retention-days: 30

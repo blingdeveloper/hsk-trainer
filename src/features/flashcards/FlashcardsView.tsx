@@ -9,6 +9,7 @@ import { characterSense, posInEnglish, type WritingWord } from '../../content/wr
 import type { Dictionary } from '../dictionary/dictionary';
 import { useOfficialWords } from '../characters/WordsView';
 import CharsWordsTabs from '../characters/CharsWordsTabs';
+import SpeakButton from '../../ui/SpeakButton';
 import { buildQueue, describeDelay, nextDue, previewGrades, review, type Card, type Grade } from './scheduler';
 
 /** How far ahead a card still in its learning steps may be shown when nothing else is due. */
@@ -346,6 +347,10 @@ function Session({
             <p className="han text-6xl" lang="zh-CN" data-testid="card-front">
               {w.word}
             </p>
+            {/* Listening practice: hear it before the answer is shown. */}
+            <div className="flex justify-center">
+              <SpeakButton text={w.word} pinyin={w.pinyin} size="lg" />
+            </div>
           </>
         ) : (
           <>
@@ -368,9 +373,13 @@ function Session({
         {shown ? (
           <div className="space-y-3 border-t border-line pt-4" data-testid="card-back">
             {card.direction === 'recall' && (
-              <p className="han text-6xl" lang="zh-CN">
-                {w.word}
-              </p>
+              <div className="flex items-center justify-center gap-3">
+                <p className="han text-6xl" lang="zh-CN">
+                  {w.word}
+                </p>
+                {/* On Recall cards the sound would give the answer away, so it's only on the back. */}
+                <SpeakButton text={w.word} pinyin={w.pinyin} />
+              </div>
             )}
             <p className="text-2xl font-medium text-rose">{w.display}</p>
             {card.direction === 'recognise' && <p className="text-lg">{w.meaning}</p>}

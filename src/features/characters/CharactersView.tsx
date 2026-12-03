@@ -13,6 +13,7 @@ import { CHAR_MEANINGS } from '../../content/charMeanings';
 import { definitionText } from '../dictionary/format';
 import CharsWordsTabs from './CharsWordsTabs';
 import { WordsWithChar } from './WordsView';
+import SpeakButton from '../../ui/SpeakButton';
 
 const SESSION_SIZE = 10;
 
@@ -139,8 +140,12 @@ function Gloss({ char }: { char: string }) {
   const checked = CHAR_MEANINGS[char];
   if (checked) {
     return (
-      <p data-testid="char-gloss">
-        <span className="text-lg font-medium text-rose">{checked.pinyin}</span> <span className="text-muted">{checked.meaning}</span>
+      <p data-testid="char-gloss" className="flex flex-wrap items-center gap-x-2">
+        <span className="text-lg font-medium text-rose">{checked.pinyin}</span>
+        {checked.pinyin.split(' / ').map((r) => (
+          <SpeakButton key={r} text={char} pinyin={r} size="sm" label={`Play ${char} read ${r}`} />
+        ))}
+        <span className="text-muted">{checked.meaning}</span>
       </p>
     );
   }

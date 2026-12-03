@@ -27,7 +27,10 @@ export class Dictionary {
   /** Traditional form → simplified form, for words whose forms differ (學 → 学). */
   private tradToSimp = new Map<string, string>();
 
-  constructor(rows: Row[], readonly meta: DictionaryMeta) {
+  readonly meta: DictionaryMeta;
+
+  constructor(rows: Row[], meta: DictionaryMeta) {
+    this.meta = meta;
     for (const [simplified, trad, pinyin, definitions, level, hskReading] of rows) {
       const entry: DictionaryEntry = { simplified, pinyin, definitions };
       if (trad) {

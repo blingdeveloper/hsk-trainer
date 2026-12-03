@@ -1,0 +1,45 @@
+// Step 1 of 3 of the pronunciation audio build (see docs/pronunciation-audio.md).
+// Lists every clip to make: each official HSK 1–2 word (syllabus pinyin) and each reading of the
+// 100 writing characters, with the exact text the voice model is given.
+// Usage: node scripts/build-audio/clips.mjs [--sample] > clips.json
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'vite';
+
+// Load the app's own code through Vite, so the audio follows exactly the same rules as the app.
+const vite = await createServer({
+  server: { middlewareMode: true },
+  appType: 'custom',
+  logLevel: 'error',
+  configFile: false,
+  optimizeDeps: { noDiscovery: true, include: [] },
+});
+const { CHAR_MEANINGS } = await vite.ssrLoadModule('/src/content/charMeanings.ts');
+const { officialWritingWords } = await vite.ssrLoadModule('/src/content/writingWords.ts');
+const { Dictionary, isVariantOnly, isProper } = await vite.ssrLoadModule('/src/features/dictionary/dictionary.ts');
+const { audioKey, voiceText } = await vite.ssrLoadModule('/src/lib/audioKey.ts');
+await vite.close();
+
+const hsk = JSON.parse(await readFile('public/packs/core/hsk.json', 'utf8'));
+const pack = JSON.parse(await readFile('public/packs/core/dict.json', 'utf8'));
+const dict = new Dictionary(pack.entries, pack.meta);
+
+/** A character's own readings: real dictionary entries, not names or "variant of" cross-references. */
+const readingsOf = (c) => [...new Set(dict.lookup(c).filter((e) => !isVariantOnly(e) && !isProper(e)).map((e) => e.pinyin.toLowerCase()))];
+
+const clips = new Map();
+for (const w of officialWritingWords(dict, hsk.words)) {
+  const pinyin = w.pinyin.split('/')[0];
+  const key = audioKey(w.word, pinyin);
+  if (!clips.has(key)) clips.set(key, { key, text: w.word, pinyin, syllables: w.syllables, source: `official word #${w.n}`, voice: voiceText(w.word, w.syllables, readingsOf) });
+}
+for (const [c, m] of Object.entries(CHAR_MEANINGS)) {
+  for (const reading of m.pinyin.split(' / ')) {
+    if (reading === 'r') continue; // the -r ending isn't said on its own
+    const key = audioKey(c, reading);
+    if (!clips.has(key)) clips.set(key, { key, text: c, pinyin: reading, syllables: [reading], source: 'writing character', voice: voiceText(c, [reading], readingsOf) });
+  }
+}
+
+const SAMPLE = ['学生|xuéshēng', '只|zhī', '得|de', '一下|yíxià', '不客气|búkèqi', '绿色|lǜsè', '一会儿|yíhuìr', '你好|nǐhǎo'];
+const list = process.argv.includes('--sample') ? SAMPLE.map((k) => clips.get(k)).filter(Boolean) : [...clips.values()];
+process.stdout.write(JSON.stringify(list, null, 1));

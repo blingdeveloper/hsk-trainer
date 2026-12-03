@@ -28,10 +28,11 @@ export default defineConfig({
       includeAssets: ['icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'],
       workbox: {
         // Everything needed offline is precached on first visit (~7 MB), including photos in public/media/.
-        globPatterns: ['**/*.{js,css,html,svg,json,txt,woff2,jpg}'],
+        globPatterns: ['**/*.{js,css,html,svg,json,txt,woff2,jpg,bin}'],
         // Fonts: only the Latin and Latin Extended subsets are used (pinyin tone marks need Latin Extended).
         globIgnores: ['**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2'],
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        // The pronunciation pack is one file of about 4–6 MB.
+        maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
       },
       manifest: {
         name: 'HSK Trainer',

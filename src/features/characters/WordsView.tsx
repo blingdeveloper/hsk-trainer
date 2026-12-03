@@ -13,6 +13,7 @@ import { useDictionary } from '../dictionary/useDictionary';
 import WritingQuiz, { type QuizMode } from './WritingQuiz';
 import { ModeTabs, quizSize, STATUS_STYLE, statusOf, type Status } from './CharactersView';
 import CharsWordsTabs from './CharsWordsTabs';
+import SpeakButton from '../../ui/SpeakButton';
 
 const toneless = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-zü]/g, '');
 
@@ -156,7 +157,10 @@ export default function WordsView({ word }: { word?: string }) {
           return (
             <li key={w.n}>
               <a href={wordHref(w)} data-status={s} className={`block rounded-2xl border px-4 py-3 transition hover:-translate-y-0.5 hover:border-rose ${STATUS_STYLE[s]}`}>
-                <span className="float-right text-xs text-muted">#{w.n}</span>
+                <span className="float-right flex items-center gap-2 text-xs text-muted">
+                  #{w.n}
+                  <SpeakButton text={w.word} pinyin={w.pinyin} size="sm" />
+                </span>
                 <span className="han text-2xl" lang="zh-CN">
                   {w.word}
                   {senseMark(w)}
@@ -215,9 +219,12 @@ function WordPractice({
               Official word #{item.n} · HSK {item.level}
               {item.pos && ` · ${posInEnglish(item.pos)}`}
             </p>
-            <h1 className="han text-5xl" lang="zh-CN" data-testid="word-headword">
-              {item.word}
-            </h1>
+            <div className="flex items-center gap-3">
+              <h1 className="han text-5xl" lang="zh-CN" data-testid="word-headword">
+                {item.word}
+              </h1>
+              <SpeakButton text={item.word} pinyin={item.pinyin} />
+            </div>
             <p className="mt-1">
               <span className="text-lg font-medium text-rose">{item.display}</span> <span className="text-muted">{item.meaning}</span>
             </p>
