@@ -144,6 +144,9 @@ export default function FlashcardsView() {
           head, then show the answer and say how it went. First you learn to recognise each word, then to recall it from its meaning.
           {settings.examDate && ' Cards are scheduled so everything you learn comes round again before your exam date.'}
         </p>
+        <p className="mt-1 text-sm text-muted">
+          🔊 plays the word in its syllabus reading, in a computer voice (Fun-CosyVoice 3). On Recognise cards you can listen before showing the answer.
+        </p>
       </PageHeader>
       <CharsWordsTabs current="cards" />
 

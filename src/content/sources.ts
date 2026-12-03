@@ -63,6 +63,15 @@ export const SOURCES: Source[] = [
     notes: 'Free to use, including commercially, without permission. Only free photos are used, never paid Unsplash+ ones.',
   },
   {
+    name: 'Fun-CosyVoice 3 (FunAudioLLM, Alibaba Tongyi Lab): pronunciation audio',
+    use: 'The 🔊 pronunciation of official HSK 1–2 words and writing characters. A computer voice (the model project\'s own female reference voice), made once for this app and played from the app, offline. Only clips that passed an automatic speech-recognition check are included, so some words have no 🔊 yet.',
+    url: 'https://github.com/FunAudioLLM/CosyVoice',
+    licence: 'Apache License 2.0',
+    licenceUrl: 'https://github.com/FunAudioLLM/CosyVoice/blob/main/LICENSE',
+    notes:
+      'Model FunAudioLLM/Fun-CosyVoice3-0.5B-2512 and code pinned to exact versions. Each word is spoken in its HSK 3.0 syllabus reading. How the clips were made and checked: docs/pronunciation-audio.md in the source code.',
+  },
+  {
     name: 'Inter and Fraunces typefaces',
     use: 'Fonts for English text and headings',
     url: 'https://fontsource.org/',

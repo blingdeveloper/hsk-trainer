@@ -27,7 +27,7 @@ test('the Words tab lists every official word, numbered as in the syllabus', asy
   await page.getByTestId('words-filter').fill('电脑');
   await expect(items).toHaveCount(1);
   await page.getByTestId('words-filter').fill('xuesheng');
-  await expect(items.filter({ hasText: /^#\d+学生/ })).toHaveCount(1);
+  await expect(items.filter({ has: page.locator('.han', { hasText: /^学生$/ }) })).toHaveCount(1);
   // HSK 1: the 300 HSK 1 words.
   await page.getByTestId('level-1').click();
   await page.getByTestId('words-filter').fill('');

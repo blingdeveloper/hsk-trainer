@@ -129,3 +129,15 @@ It's the only option that is accurate to the syllabus reading for every word, co
 2. **Automatic check:** a free open speech recogniser (Whisper, MIT licence) transcribes every clip back into characters. Any clip that doesn't come back as its word is flagged. It catches wrong or garbled words, but not wrong tones, so listening still matters.
 
 **Downloads needed:** a Python environment and the model weights (MeloTTS a few hundred MB; CosyVoice a few GB). They live outside the app and aren't shipped. Only the finished audio pack is.
+
+## Final decision (2026-12-03): Fun-CosyVoice 3, made on GitHub's machines
+
+This replaces the Azure decision above. Azure was dropped in favour of a completely free option, and running a model on the Mac was ruled out, so:
+
+- **Voice:** Fun-CosyVoice 3 (`FunAudioLLM/Fun-CosyVoice3-0.5B-2512`, Apache-2.0), in the project's own female reference voice. Free, no account, no card, and the licence covers the audio it makes.
+- **Where it runs:** a GitHub Actions workflow started by hand, on temporary machines. Nothing is installed on anyone's computer; the app only ships the finished clips.
+- **Readings:** forced with the model's pinyin tokens, from the syllabus pinyin.
+- **Method:** "cross-lingual" mode. On the 8-word sample it beat zero-shot mode (5 against 3 words recognised, and pitch matching the reference voice).
+- **Quality control:** every clip is checked by speech recognition, retried up to four times, and left out if it never passes.
+
+How it works in detail: `pronunciation-audio.md`.

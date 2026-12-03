@@ -76,3 +76,54 @@ describe('licences of code and fonts shipped to users', () => {
     for (const name of shipped) expect(credited.has(name), name).toBe(true);
   });
 });
+
+describe('pronunciation audio pack', () => {
+  const dir = 'public/packs/audio';
+  const has = existsSync(join(dir, 'index.json'));
+
+  it.skipIf(!has)('every clip is exactly as recorded in the index, and the pack as a whole too', () => {
+    const index = JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8'));
+    const bin = readFileSync(join(dir, 'clips.bin'));
+    expect(createHash('sha256').update(bin).digest('hex')).toBe(index.meta.sha256);
+    expect(bin.length).toBe(index.meta.bytes);
+    let end = 0;
+    for (const [key, c] of Object.entries(index.clips) as [string, { offset: number; length: number; sha256: string }][]) {
+      expect(createHash('sha256').update(bin.subarray(c.offset, c.offset + c.length)).digest('hex'), key).toBe(c.sha256);
+      end = Math.max(end, c.offset + c.length);
+    }
+    expect(end).toBe(bin.length);
+  });
+
+  it.skipIf(!has)('every official word and writing character reading is either in the pack or listed as missing, and nothing else', async () => {
+    const index = JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8'));
+    const { audioKey } = await import('../../src/lib/audioKey');
+    const { CHAR_MEANINGS } = await import('../../src/content/charMeanings');
+    const hsk = JSON.parse(readFileSync('public/packs/core/hsk.json', 'utf8'));
+    const expected = new Set<string>(hsk.words.map((w: { word: string; pinyin: string }) => audioKey(w.word, w.pinyin.split('/')[0])));
+    for (const [c, m] of Object.entries(CHAR_MEANINGS)) for (const r of m.pinyin.split(' / ')) if (r !== 'r') expected.add(audioKey(c, r));
+    const packed = Object.keys(index.clips);
+    const missing = index.meta.missing.map((m: { key: string }) => m.key);
+    expect([...packed, ...missing].sort()).toEqual([...expected].sort());
+    expect(index.meta.clips).toBe(packed.length);
+    expect(index.meta.listed).toBe(expected.size);
+  });
+
+  it.skipIf(!has)('every clip in the pack passed the automatic check: speech recognition heard the word, at a normal length', () => {
+    const index = JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8'));
+    for (const [key, c] of Object.entries(index.clips) as [string, { text: string; pinyin: string; check: { heard: string; seconds: number } }][]) {
+      expect(key).toBe(`${c.text}|${c.pinyin}`);
+      expect(c.check.heard, key).toBeTruthy();
+      expect(c.check.seconds, key).toBeGreaterThanOrEqual(0.25);
+      expect(c.check.seconds, key).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it.skipIf(!has)('records how it was made, with an Apache-2.0 model and code pinned to exact versions', () => {
+    const { meta } = JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8'));
+    expect(meta.provider).toMatch(/CosyVoice.*Apache-2\.0/);
+    expect(meta.model).toMatch(/^FunAudioLLM\/Fun-CosyVoice3-0\.5B-2512@[0-9a-f]{40}$/);
+    expect(meta.code).toMatch(/^FunAudioLLM\/CosyVoice@[0-9a-f]{40}$/);
+    expect(meta.workflowRun).toMatch(/^https:\/\/github\.com\/blingdeveloper\/hsk-trainer\/actions\/runs\/\d+$/);
+    expect(meta.scope).toBe('all');
+  });
+});

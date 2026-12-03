@@ -34,8 +34,9 @@ The tables below are generated from the app's own data. `tests/unit/inventory.te
 | Dictionary entries (CC-CEDICT 2026-10-23) | 27752 |
 | Stroke-order files | 655 |
 | Photos (all Unsplash License) | 12 |
-| Recordings | 0 |
-| Outside sources listed on the Sources & Licences screen | 11 |
+| Recordings of people | 0 |
+| Pronunciation clips (computer voice, Fun-CosyVoice 3) | 436 of 525 words and character readings (89 left out after failing the automatic check) |
+| Outside sources listed on the Sources & Licences screen | 12 |
 <!-- inventory:end -->
 
 ## 2. Where everything lives

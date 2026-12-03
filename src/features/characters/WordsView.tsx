@@ -111,6 +111,7 @@ export default function WordsView({ word }: { word?: string }) {
             : 'the 300 HSK 1 words (1–300) and the 200 HSK 2 words (301–500), since the HSK 2 exam includes HSK 1 words.'}{' '}
           Write any word character by character and check what each character means on its own. Writing a character counts towards its progress.
         </p>
+        <p className="mt-1 text-sm text-muted">🔊 plays the word in its syllabus reading, in a computer voice (Fun-CosyVoice 3).</p>
       </PageHeader>
       <CharsWordsTabs current="words" />
 

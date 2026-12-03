@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { LEVELS } from '../../src/content/levels';
 import { MEDIA } from '../../src/content/media';
 import { SOURCES } from '../../src/content/sources';
@@ -22,6 +22,9 @@ function parts(sets: PracticeSet[]): string {
   for (const s of sets) for (const g of s.groups) counts.set(g.officialPart, (counts.get(g.officialPart) ?? 0) + s.questions.filter((q) => q.groupId === g.id).length);
   return [...counts].map(([p, n]) => `${p} ${n}`).join(', ');
 }
+
+const AUDIO = 'public/packs/audio/index.json';
+const audio = existsSync(AUDIO) ? JSON.parse(readFileSync(AUDIO, 'utf8')) : null;
 
 function inventory(): string {
   const rows: string[] = ['| What | HSK 1 | HSK 2 |', '| --- | --- | --- |'];
@@ -52,7 +55,8 @@ function inventory(): string {
     `| Dictionary entries (CC-CEDICT ${dict.meta.version.slice(0, 10)}) | ${dict.entries.length} |`,
     `| Stroke-order files | ${readdirSync('public/packs/strokes').filter((f) => f.endsWith('.json')).length} |`,
     `| Photos (all ${[...new Set(Object.values(MEDIA).map((m) => m.licence))].join(', ')}) | ${Object.keys(MEDIA).length} |`,
-    `| Recordings | 0 |`,
+    `| Recordings of people | 0 |`,
+    `| Pronunciation clips (computer voice, Fun-CosyVoice 3) | ${audio ? `${audio.meta.clips} of ${audio.meta.listed} words and character readings (${audio.meta.missing.length} left out after failing the automatic check)` : 'none'} |`,
     `| Outside sources listed on the Sources & Licences screen | ${SOURCES.length} |`,
   ];
   return [START, ...rows, ...other, END].join('\n');
