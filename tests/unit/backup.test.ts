@@ -23,7 +23,7 @@ describe('backup', () => {
     await Promise.all([db.attempts.clear(), db.writing.clear(), db.saved.clear(), db.settings.clear()]);
 
     const backup = parseBackup(file);
-    expect(summariseBackup(backup)).toEqual({ answers: 2, sessions: 1, charactersPractised: 1, saved: 1 });
+    expect(summariseBackup(backup)).toEqual({ answers: 2, sessions: 1, charactersPractised: 1, saved: 1, flashcards: 0 });
     await restoreBackup(backup);
 
     expect(await db.attempts.count()).toBe(2);
@@ -53,5 +53,30 @@ describe('backup', () => {
 
   it('names files by date', () => {
     expect(backupFileName(new Date('2026-10-25T10:00:00Z'))).toBe('hsk-trainer-backup-2026-10-25.json');
+  });
+});
+
+describe('flashcards in backups', () => {
+  it('are saved and restored, and older backups without them still restore', async () => {
+    const { db } = await import('../../src/db/db');
+    const { exportBackup, parseBackup, restoreBackup } = await import('../../src/db/backup');
+    const { newCard, review } = await import('../../src/features/flashcards/scheduler');
+    await db.cards.clear();
+    await db.cards.put(review(newCard(3, 'recognise'), 'good', Date.now()));
+    const backup = parseBackup(JSON.stringify(await exportBackup()));
+    expect(backup.tables.cards.map((c) => c.id)).toEqual(['3-recognise']);
+
+    const old = JSON.parse(JSON.stringify(backup));
+    delete old.tables.cards;
+    const parsed = parseBackup(JSON.stringify(old));
+    expect(parsed.tables.cards).toEqual([]);
+    await restoreBackup(backup);
+    expect((await db.cards.toArray()).map((c) => c.id)).toEqual(['3-recognise']);
+  });
+
+  it('a damaged flashcard record is refused', async () => {
+    const { parseBackup, BackupError } = await import('../../src/db/backup');
+    const bad = { app: 'hsk-trainer', version: 1, tables: { cards: [{ id: 'x', n: 'one' }] } };
+    expect(() => parseBackup(JSON.stringify(bad))).toThrow(BackupError);
   });
 });

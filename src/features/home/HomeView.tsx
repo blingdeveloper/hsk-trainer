@@ -22,15 +22,21 @@ interface Overview {
   /** Accuracy over the most recent 50 answers, 0–1. */
   recentAccuracy?: number;
   nextPaper?: { title: string; kind: 'set' | 'mock'; questions: number; minutes: number };
+  /** Flashcards due now for this level's official words. */
+  cardsDue: number;
 }
 
 async function loadOverview(levelId: LevelId): Promise<Overview> {
-  const [exam, allAttempts, allWriting, levelChars] = await Promise.all([
+  const [exam, allAttempts, allWriting, levelChars, cards] = await Promise.all([
     db.exam.get('current'),
     db.attempts.toArray(),
     db.writing.toArray(),
     loadWritingChars(levelId),
+    db.cards.toArray(),
   ]);
+  // HSK 1 words are numbered 1–300 on the official list, HSK 2 words 301–500.
+  const lastWord = levelId === 1 ? 300 : 500;
+  const now = Date.now();
   const inLevel = new Set(levelChars);
   const writing = allWriting.filter((w) => inLevel.has(w.char));
   // Each level has its own practice history; the writing characters are shared (HSK 1–2 list).
@@ -48,6 +54,7 @@ async function loadOverview(levelId: LevelId): Promise<Overview> {
     practising: writing.filter((w) => w.attempts > 0 && w.recalls < RECALLS_TO_LEARN).length,
     answered: attempts.length,
     recentAccuracy: recent.length ? recent.filter((a) => a.correct).length / recent.length : undefined,
+    cardsDue: cards.filter((c) => c.n <= lastWord && c.state !== 'new' && c.due <= now).length,
     nextPaper: next ? { title: next.title, kind: next.kind === 'mock' ? 'mock' : 'set', questions: next.questions.length, minutes: Object.values(next.minutes).reduce((a, b) => a + (b ?? 0), 0) } : undefined,
   };
 }
@@ -84,6 +91,15 @@ function upNext(o: Overview, levelName: string, hasWriting: boolean): Step[] {
       detail: 'Redo the questions you got wrong, with explanations.',
       route: { name: 'mistakes' },
       testId: 'next-mistakes',
+    });
+  }
+  if (o.cardsDue > 0) {
+    steps.push({
+      han: '闪卡',
+      title: `Review ${o.cardsDue} flashcard${o.cardsDue === 1 ? '' : 's'}`,
+      detail: 'These words are due now, just before you would forget them.',
+      route: { name: 'cards' },
+      testId: 'next-cards',
     });
   }
   if (o.learned < o.writingTotal) {
@@ -268,7 +284,7 @@ async function loadLevelSummary(levelId: LevelId): Promise<LevelSummary> {
 
 const LEVEL_ACTIONS: { label: string; han: string; route: Route; hint: string }[] = [
   { label: 'Practice', han: '练', route: { name: 'practice' }, hint: 'Practice sets and mock exams' },
-  { label: 'Characters', han: '字', route: { name: 'characters' }, hint: 'Learn to write the characters' },
+  { label: 'Characters', han: '字', route: { name: 'characters' }, hint: 'Write characters and words; flashcards' },
   { label: 'Lookup', han: '查', route: { name: 'write' }, hint: 'Draw a character to look it up' },
 ];
 

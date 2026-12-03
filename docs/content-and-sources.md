@@ -51,6 +51,7 @@ The tables below are generated from the app's own data. `tests/unit/inventory.te
 | Meanings of the 100 writing characters (checked, with syllabus readings) | `src/content/charMeanings.ts` |
 | Official HSK 1–2 word list (all 500 words, numbered as in the syllabus) | `public/packs/core/hsk.json` → `words`, built from the syllabus PDF by `scripts/build-data/build-all.mjs` (the build stops unless it finds exactly 300 + 200 words numbered 1–500) |
 | Words tab: readings per character, meanings, part of speech in English | `src/content/writingWords.ts` |
+| Flashcards (spaced repetition over the official word list; research in `docs/research-flashcards.md`) | `src/features/flashcards/` (schedules stored on the device in the `cards` table, included in backups) |
 | Photos and recordings register (credit, licence, checksum for every file) | `src/content/media.ts`, files in `public/media/` |
 | Outside sources and licences (shown on the Sources & Licences screen) | `src/content/sources.ts` |
 | Dictionary, level tags, character lists, stroke data | `public/packs/` (built by `scripts/build-data/build-all.mjs` from `data-raw/`) |

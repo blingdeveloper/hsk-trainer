@@ -6,6 +6,7 @@ import ExamView from './features/exam/ExamView';
 import LicencesView from './features/licences/LicencesView';
 import CharactersView from './features/characters/CharactersView';
 import WordsView from './features/characters/WordsView';
+import FlashcardsView from './features/flashcards/FlashcardsView';
 import MistakesView from './features/exam/MistakesView';
 import HomeView, { daysUntil } from './features/home/HomeView';
 import SettingsView from './features/settings/SettingsView';
@@ -16,7 +17,7 @@ import ErrorBoundary from './ui/ErrorBoundary';
 const NAV: { route: Route; label: string; han: string; also?: Route['name'][] }[] = [
   { route: { name: 'home' }, label: 'Today', han: '今' },
   { route: { name: 'practice' }, label: 'Practice', han: '练', also: ['mistakes'] },
-  { route: { name: 'characters' }, label: 'Characters', han: '字', also: ['words'] },
+  { route: { name: 'characters' }, label: 'Characters', han: '字', also: ['words', 'cards'] },
   { route: { name: 'write' }, label: 'Lookup', han: '查', also: ['entry'] },
   { route: { name: 'settings' }, label: 'Settings', han: '设', also: ['licences'] },
 ];
@@ -111,6 +112,7 @@ export default function App() {
             {route.name === 'mistakes' && <MistakesView />}
             {route.name === 'characters' && <CharactersView key={route.char ?? ''} char={route.char} />}
             {route.name === 'words' && <WordsView key={route.word ?? ''} word={route.word} />}
+            {route.name === 'cards' && <FlashcardsView />}
             {route.name === 'licences' && <LicencesView />}
             {route.name === 'settings' && <SettingsView />}
           </ErrorBoundary>

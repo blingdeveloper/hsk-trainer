@@ -1,3 +1,4 @@
+import type { Card } from '../features/flashcards/scheduler';
 import Dexie, { type EntityTable } from 'dexie';
 
 export interface StudyAttempt {
@@ -56,6 +57,8 @@ export interface UserSettings {
   syllabusVersion: string;
   examDate?: string;
   showPinyin: boolean;
+  /** New flashcards per day (default 10). */
+  newCardsPerDay?: number;
 }
 
 export const DEFAULT_SETTINGS: UserSettings = {
@@ -72,6 +75,8 @@ export class AppDB extends Dexie {
   settings!: EntityTable<UserSettings, 'id'>;
   writing!: EntityTable<WritingProgress, 'char'>;
   exam!: EntityTable<ExamInProgress, 'id'>;
+  /** Flashcard schedules, one per official word and direction ("248-recognise"). */
+  cards!: EntityTable<Card, 'id'>;
 
   constructor(name = 'hsk-trainer') {
     super(name);
@@ -85,6 +90,9 @@ export class AppDB extends Dexie {
     });
     this.version(3).stores({
       exam: 'id',
+    });
+    this.version(4).stores({
+      cards: 'id, n, due, state',
     });
   }
 }

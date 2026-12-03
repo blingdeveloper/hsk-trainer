@@ -190,7 +190,7 @@ function BackupSection() {
 function BackupSummary({ backup }: { backup: Backup }) {
   const s = summariseBackup(backup);
   return (
-    <ul className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4" data-testid="backup-summary">
+    <ul className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-5" data-testid="backup-summary">
       <li className="rounded-xl bg-card p-2">
         <span className="block font-display text-xl">{s.answers}</span>answers
       </li>
@@ -202,6 +202,9 @@ function BackupSummary({ backup }: { backup: Backup }) {
       </li>
       <li className="rounded-xl bg-card p-2">
         <span className="block font-display text-xl">{s.saved}</span>saved words
+      </li>
+      <li className="rounded-xl bg-card p-2">
+        <span className="block font-display text-xl">{s.flashcards}</span>flashcards
       </li>
     </ul>
   );
