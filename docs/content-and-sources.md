@@ -26,6 +26,8 @@ The tables below are generated from the app's own data. `tests/unit/inventory.te
 | Syllabus reading characters new at this level | 246 | 125 |
 | Writing characters (official 书写字 list, shared by HSK 1–2) | 100 | 100 |
 | Syllabus words new at this level (found in CC-CEDICT) | 300 | 197 |
+| Words to write (made only of writing characters) | 54 | 70 |
+| Writing characters with a checked meaning | 100 | 100 |
 
 | Shared data | Amount |
 | --- | --- |
@@ -46,6 +48,8 @@ The tables below are generated from the app's own data. `tests/unit/inventory.te
 | HSK 2 picture sets (Reading Part 1) | `src/content/sets/pictures-a.ts` |
 | HSK 1 practice sets A–C | `src/content/hsk1/set-a.ts`, `set-b.ts`, `set-c.ts` |
 | HSK 1 picture sets (Reading Part 1) | `src/content/hsk1/pictures-a.ts` |
+| Meanings of the 100 writing characters (checked, with syllabus readings) | `src/content/charMeanings.ts` |
+| Words to write (HSK words made only of writing characters) | `src/content/writingWords.ts` |
 | Photos and recordings register (credit, licence, checksum for every file) | `src/content/media.ts`, files in `public/media/` |
 | Outside sources and licences (shown on the Sources & Licences screen) | `src/content/sources.ts` |
 | Dictionary, level tags, character lists, stroke data | `public/packs/` (built by `scripts/build-data/build-all.mjs` from `data-raw/`) |
@@ -78,12 +82,17 @@ A mistake, a backup or a test failure that names an id points straight to the fi
 4. **Mixed answers:** neighbouring questions never have neighbouring letters (A then B…), so answers can't be guessed from the order.
 5. **Valid answers:** every answer points to a real option, and Writing Part 2 answers come from the official writing list.
 6. **No repeats:** no question appears twice, in either level.
-7. **Honest labels:**
+7. **Character meanings:**
+   - every writing character has a short meaning;
+   - each pinyin given is a syllabus reading, alone or inside a syllabus word (儿 is ér in 儿子);
+   - no raw dictionary codes;
+   - examples use only HSK 1–2 words (`tests/unit/char-meanings.test.ts`).
+8. **Honest labels:**
    - every question is marked original;
    - questions are labelled with the syllabus version;
    - every question has an explanation.
 
-Every checker has been proven against a planted mistake (wrong tone, above-level word, duplicate answer, unregistered file, changed photo).
+Every checker has been proven against a planted mistake (wrong tone, above-level word, duplicate answer, wrong example answer, wrong character reading, unregistered file, changed photo).
 
 **Checked by hand, every time** (tests can't judge these):
 - **Only one right answer:** each question has one correct answer, not two. Word banks and reply lists are where this went wrong before.

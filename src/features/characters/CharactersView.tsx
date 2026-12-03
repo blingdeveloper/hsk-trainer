@@ -9,17 +9,21 @@ import { useLevel } from '../../lib/useSettings';
 import { loadWritingChars } from '../../content/writingChars';
 import LevelSwitch from '../../ui/LevelSwitch';
 import { ProgressBar, Ring } from '../../ui/Progress';
+import { CHAR_MEANINGS } from '../../content/charMeanings';
+import { definitionText } from '../dictionary/format';
+import CharsWordsTabs from './CharsWordsTabs';
+import { WordsWithChar } from './WordsView';
 
 const SESSION_SIZE = 10;
 
-type Status = 'new' | 'practising' | 'learned';
+export type Status = 'new' | 'practising' | 'learned';
 
-function statusOf(p?: WritingProgress): Status {
+export function statusOf(p?: WritingProgress): Status {
   if (!p || p.attempts === 0) return 'new';
   return p.recalls >= RECALLS_TO_LEARN ? 'learned' : 'practising';
 }
 
-const STATUS_STYLE: Record<Status, string> = {
+export const STATUS_STYLE: Record<Status, string> = {
   new: 'border-line bg-card',
   practising: 'border-rose/30 bg-blush',
   learned: 'border-good/30 bg-sage',
@@ -79,6 +83,8 @@ export default function CharactersView({ char }: { char?: string }) {
         )}
       </PageHeader>
 
+      <CharsWordsTabs current="characters" />
+
       <section className="card flex flex-wrap items-center gap-5">
         <Ring value={learned} max={chars.length || 100} size={88} label={`${learned} of ${chars.length} learned`}>
           <span className="font-display text-xl">{learned}</span>
@@ -127,20 +133,29 @@ export default function CharactersView({ char }: { char?: string }) {
   );
 }
 
+/** What the character means: the app's checked HSK meaning, or the formatted dictionary meaning as a fallback. */
 function Gloss({ char }: { char: string }) {
   const { dict } = useDictionary();
+  const checked = CHAR_MEANINGS[char];
+  if (checked) {
+    return (
+      <p data-testid="char-gloss">
+        <span className="text-lg font-medium text-rose">{checked.pinyin}</span> <span className="text-muted">{checked.meaning}</span>
+      </p>
+    );
+  }
   if (!dict) return <p className="text-muted">…</p>;
   const entry = dict.lookup(char)[0];
   if (!entry) return <p className="text-muted">Not in the offline dictionary.</p>;
   return (
     <p data-testid="char-gloss">
       <span className="text-lg font-medium text-rose">{entry.pinyin}</span>{' '}
-      <span className="text-muted">{entry.definitions.slice(0, 3).join('; ')}</span>
+      <span className="text-muted">{entry.definitions.filter((d) => !d.startsWith('CL:')).slice(0, 3).map(definitionText).join('; ')}</span>
     </p>
   );
 }
 
-function ModeTabs({ mode, setMode }: { mode: QuizMode; setMode: (m: QuizMode) => void }) {
+export function ModeTabs({ mode, setMode }: { mode: QuizMode; setMode: (m: QuizMode) => void }) {
   const tabs: [QuizMode, string][] = [
     ['watch', 'Watch'],
     ['trace', 'Trace'],
@@ -164,7 +179,7 @@ function ModeTabs({ mode, setMode }: { mode: QuizMode; setMode: (m: QuizMode) =>
   );
 }
 
-function quizSize(wide: boolean, width: number) {
+export function quizSize(wide: boolean, width: number) {
   return wide ? 360 : Math.min(280, width - 80);
 }
 
@@ -211,6 +226,7 @@ function CharacterPractice({ char, progress, onRecorded }: { char: string; progr
           Dictionary entry and words with {char} →
         </a>
       </section>
+      <WordsWithChar char={char} />
     </div>
   );
 }

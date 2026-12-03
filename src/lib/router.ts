@@ -8,6 +8,7 @@ export type Route =
   | { name: 'practice'; resume?: boolean }
   | { name: 'mistakes' }
   | { name: 'characters'; char?: string }
+  | { name: 'words'; word?: string }
   | { name: 'licences' }
   | { name: 'settings' };
 
@@ -33,6 +34,8 @@ export function parseRoute(hash: string): Route {
       return { name: 'mistakes' };
     case 'characters':
       return arg ? { name: 'characters', char: decode(arg) } : { name: 'characters' };
+    case 'words':
+      return arg ? { name: 'words', word: decode(arg) } : { name: 'words' };
     case 'licences':
       return { name: 'licences' };
     case 'settings':
@@ -46,6 +49,7 @@ export function href(route: Route): string {
   if (route.name === 'entry') return `#/entry/${encodeURIComponent(route.word)}`;
   if (route.name === 'practice' && route.resume) return '#/practice/resume';
   if (route.name === 'characters' && route.char) return `#/characters/${encodeURIComponent(route.char)}`;
+  if (route.name === 'words' && route.word) return `#/words/${encodeURIComponent(route.word)}`;
   return `#/${route.name === 'home' ? '' : route.name}`;
 }
 
