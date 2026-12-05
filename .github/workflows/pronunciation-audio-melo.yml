@@ -1,0 +1,138 @@
+# Makes and checks the pronunciation clips with MeloTTS (MyShell, MIT licence), on temporary GitHub
+# machines, so nothing needs installing on anyone's computer. It can also review the clips already in
+# the app with the same checks. How it works: docs/pronunciation-audio.md
+#
+# Safety:
+#  - Runs only when started by hand (Actions → Pronunciation audio (MeloTTS) → Run workflow).
+#  - Read-only access to this repository; the token isn't kept in the checkout, so downloaded code
+#    can't use it. No secrets are needed or used.
+#  - Every outside piece is pinned: actions by commit, MeloTTS code by commit, the model by revision,
+#    Python packages by version (the full installed list is saved with the results).
+#  - The machines are thrown away afterwards. The only output is a downloadable artifact.
+name: Pronunciation audio (MeloTTS)
+
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: 'sample = 32 test words; all = every clip'
+        type: choice
+        options: [sample, all]
+        default: sample
+      review_current:
+        description: 'Also review the clips currently in the app'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pronunciation-audio
+  cancel-in-progress: false
+
+env:
+  MELO_REPO: https://github.com/myshell-ai/MeloTTS.git
+  MELO_COMMIT: 209145371cff8fc3bd60d7be902ea69cbdb7965a
+  MODEL_REPO: myshell-ai/MeloTTS-Chinese
+  MODEL_REVISION: af5d207a364ea4208c6f589c89f57f88414bdd16
+
+jobs:
+  audio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: ${{ fromJSON(inputs.scope == 'all' && '[0,1,2,3]' || '[0]') }}
+    env:
+      SHARDS: ${{ inputs.scope == 'all' && 4 || 1 }}
+    steps:
+      - name: Check out this app
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: List the clips
+        run: |
+          mkdir -p "$RUNNER_TEMP/shard"
+          node scripts/build-audio/clips.mjs ${{ inputs.scope == 'sample' && '--sample' || '' }} > "$RUNNER_TEMP/shard/clips.json"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.10'
+
+      - name: Install MeloTTS at a fixed commit (CPU only)
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg fonts-noto-cjk
+          git clone --filter=blob:none "$MELO_REPO" "$RUNNER_TEMP/melo"
+          git -C "$RUNNER_TEMP/melo" checkout --detach "$MELO_COMMIT"
+          pip install --upgrade pip==24.3.1
+          printf 'setuptools<70\nnumpy==1.23.5\nnumba==0.58.1\n' > "$RUNNER_TEMP/constraints.txt"
+          export PIP_CONSTRAINT="$RUNNER_TEMP/constraints.txt"
+          pip install torch==2.3.1 torchaudio==2.3.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -e "$RUNNER_TEMP/melo"
+          python -m unidic download
+          pip install openai-whisper==20240930 praat-parselmouth==0.4.5 matplotlib==3.7.5 soundfile==0.12.1
+          pip freeze > "$RUNNER_TEMP/shard/pip-freeze.txt"
+
+      - name: Download the model at a fixed revision
+        run: |
+          python -c "from huggingface_hub import hf_hub_download as d; [print(d('$MODEL_REPO', f, revision='$MODEL_REVISION', local_dir='$RUNNER_TEMP/model')) for f in ('config.json', 'checkpoint.pth')]"
+          (cd "$RUNNER_TEMP/model" && sha256sum config.json checkpoint.pth) | tee "$RUNNER_TEMP/shard/model-files.sha256"
+
+      - name: Make and check the clips (four takes each)
+        working-directory: scripts/build-audio
+        run: |
+          python melo_build.py "$RUNNER_TEMP/shard/clips.json" "$RUNNER_TEMP/shard/out" "$RUNNER_TEMP/model/config.json" \
+            "$RUNNER_TEMP/model/checkpoint.pth" "$RUNNER_TEMP/shard/results-${{ matrix.shard }}.json" ${{ matrix.shard }} "$SHARDS"
+
+      - name: Draw the review sheets
+        working-directory: scripts/build-audio
+        run: python sheets.py "$RUNNER_TEMP/shard/results-${{ matrix.shard }}.json" "$RUNNER_TEMP/shard/sheets-${{ matrix.shard }}"
+
+      - name: Upload this machine's clips
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: melo-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/shard
+          retention-days: 7
+
+  # Reviews the clips in the app now (no model needed), with the same measurements.
+  review-current:
+    if: ${{ inputs.review_current }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out this app
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.10'
+      - name: Measure every clip in the app
+        working-directory: scripts/build-audio
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg fonts-noto-cjk
+          pip install numpy==1.26.4 praat-parselmouth==0.4.5 matplotlib==3.7.5
+          mkdir -p "$RUNNER_TEMP/current"
+          (cd ../.. && node scripts/build-audio/clips.mjs) > "$RUNNER_TEMP/current/clips.json"
+          python review_pack.py ../../public/packs/audio/index.json ../../public/packs/audio/clips.bin "$RUNNER_TEMP/current/clips.json" "$RUNNER_TEMP/current/review.json"
+          python sheets.py "$RUNNER_TEMP/current/review.json" "$RUNNER_TEMP/current/sheets"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: review-current
+          path: ${{ runner.temp }}/current
+          retention-days: 7

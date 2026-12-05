@@ -48,6 +48,13 @@ for (const [c, m] of Object.entries(CHAR_MEANINGS)) {
   }
 }
 
-const SAMPLE = ['学生|xuéshēng', '只|zhī', '得|de', '一下|yíxià', '不客气|búkèqi', '绿色|lǜsè', '一会儿|yíhuìr', '你好|nǐhǎo'];
+// The sample covers each tone, the 3rd-tone change, 一 and 不, neutral tones, the -r ending, ü and
+// words people reported as wrong or distorted.
+const SAMPLE = [
+  '学生|xuéshēng', '只|zhī', '得|de', '一下|yíxià', '不客气|búkèqi', '绿色|lǜsè', '一会儿|yíhuìr', '你好|nǐhǎo',
+  '妈妈|māma', '买|mǎi', '卖|mài', '八|bā', '十|shí', '五|wǔ', '四|sì', '哪儿|nǎr', '东西|dōngxi', '谢谢|xièxie',
+  '喜欢|xǐhuan', '水果|shuǐguǒ', '洗手间|xǐshǒujiān', '女儿|nǚ\u2019ér', '飞机|fēijī', '电视|diànshì', '一起|yìqǐ',
+  '还|hái', '还|huán', '长|cháng', '长|zhǎng', '了|le', '儿子|érzi', '椅子|yǐzi',
+];
 const list = process.argv.includes('--sample') ? SAMPLE.map((k) => clips.get(k)).filter(Boolean) : [...clips.values()];
 process.stdout.write(JSON.stringify(list, null, 1));
