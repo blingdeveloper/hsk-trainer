@@ -58,8 +58,9 @@ function inventory(): string {
     `| Dictionary entries (CC-CEDICT ${dict.meta.version.slice(0, 10)}) | ${dict.entries.length} |`,
     `| Stroke-order files | ${readdirSync('public/packs/strokes').filter((f) => f.endsWith('.json')).length} |`,
     `| Photos (all ${[...new Set(Object.values(MEDIA).map((m) => m.licence))].join(', ')}) | ${Object.keys(MEDIA).length} |`,
-    `| Recordings of people | 0 |`,
-    `| Pronunciation clips (computer voice, Fun-CosyVoice 3) | ${audio ? `${audio.meta.clips} of ${audio.meta.listed} words and character readings (${audio.meta.missing.length} left out after failing the automatic check)` : 'none'} |`,
+    `| Pronunciation clips | ${audio ? `${audio.meta.clips} of ${audio.meta.listed} words and character readings (${audio.meta.missing.length} left out after checking)` : 'none'} |`,
+    `| … recorded by native speakers (audio-cmn: Yue Tan, Chen Wang) | ${audio ? audio.meta.byVoice.word + audio.meta.byVoice.syllable : 0} |`,
+    `| … computer voice (Fun-CosyVoice 3) | ${audio ? audio.meta.byVoice.computer : 0} |`,
     `| Outside sources listed on the Sources & Licences screen | ${SOURCES.length} |`,
   ];
   return [START, ...rows, ...other, END].join('\n');

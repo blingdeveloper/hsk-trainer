@@ -35,9 +35,10 @@ The tables below are generated from the app's own data. `tests/unit/inventory.te
 | Dictionary entries (CC-CEDICT 2026-10-23) | 27752 |
 | Stroke-order files | 655 |
 | Photos (all Unsplash License) | 12 |
-| Recordings of people | 0 |
-| Pronunciation clips (computer voice, Fun-CosyVoice 3) | 436 of 525 words and character readings (89 left out after failing the automatic check) |
-| Outside sources listed on the Sources & Licences screen | 12 |
+| Pronunciation clips | 501 of 525 words and character readings (24 left out after checking) |
+| … recorded by native speakers (audio-cmn: Yue Tan, Chen Wang) | 445 |
+| … computer voice (Fun-CosyVoice 3) | 56 |
+| Outside sources listed on the Sources & Licences screen | 13 |
 <!-- inventory:end -->
 
 ## 2. Where everything lives
@@ -177,14 +178,10 @@ Every checker has been proven against a planted mistake (wrong tone, above-level
    - the file's SHA-256 (`shasum -a 256 <file>`).
 5. Run `npm test`. It fails until the register, the file and the question all agree.
 
-**Adding recordings (not built yet):**
-- **Computer voices** (for example Azure or Google neural voices):
-  - read and note that provider's current terms before generating anything;
-  - label the audio in the app as a computer voice;
-  - keep the API key on the computer that generates the audio, never in the repository;
-  - listen to every clip for wrong readings (行, 了, 得…).
-- **A person's voice:** get their written permission first, covering use in the app, the public website and the public GitHub repository.
-- **For both:** register each audio file in `src/content/media.ts` like a photo, with a new `kind` and licence entry.
+**Adding or replacing pronunciation recordings:** follow `docs/pronunciation-audio.md`. It covers where the recordings come from, how each one is checked, who decides, and how the speakers are credited.
+- **Computer voices:** read and note the provider's current terms before generating anything; label the audio in the app as a computer voice; never put an API key in the repository.
+- **A person's voice:** use only recordings under an open licence (like audio-cmn's CC BY-SA), or get the speaker's written permission first, covering use in the app, the public website and the public GitHub repository.
+- **For both:** each clip records its voice and source file in `public/packs/audio/index.json`, and the speaker is credited on the Sources & Licences screen.
 
 ## 6. What isn't verified yet
 

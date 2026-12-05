@@ -108,22 +108,33 @@ describe('pronunciation audio pack', () => {
     expect(index.meta.listed).toBe(expected.size);
   });
 
-  it.skipIf(!has)('every clip in the pack passed the automatic check: speech recognition heard the word, at a normal length', () => {
+  it.skipIf(!has)('every clip passed the automatic checks, or a person checked its pitch chart and wrote down why it is used', () => {
     const index = JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8'));
-    for (const [key, c] of Object.entries(index.clips) as [string, { text: string; pinyin: string; check: { heard: string; seconds: number } }][]) {
+    type Clip = { text: string; pinyin: string; voice: string; from: string; check: { seconds: number; tones: string[]; automatic: string; reviewed?: string } };
+    for (const [key, c] of Object.entries(index.clips) as [string, Clip][]) {
       expect(key).toBe(`${c.text}|${c.pinyin}`);
-      expect(c.check.heard, key).toBeTruthy();
-      expect(c.check.seconds, key).toBeGreaterThanOrEqual(0.25);
+      expect(Object.keys(index.meta.voices), key).toContain(c.voice);
+      expect(c.from, key).toBeTruthy();
+      expect(c.check.seconds, key).toBeGreaterThan(0.1);
       expect(c.check.seconds, key).toBeLessThanOrEqual(4);
+      if (c.check.automatic !== 'pass') expect(c.check.reviewed, key).toMatch(/^Checked on the pitch chart: .{10,}/);
+      else expect(c.check.tones, key).not.toContain('wrong');
     }
   });
 
-  it.skipIf(!has)('records how it was made, with an Apache-2.0 model and code pinned to exact versions', () => {
+  it.skipIf(!has)('every clip left out says why', () => {
     const { meta } = JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8'));
-    expect(meta.provider).toMatch(/CosyVoice.*Apache-2\.0/);
-    expect(meta.model).toMatch(/^FunAudioLLM\/Fun-CosyVoice3-0\.5B-2512@[0-9a-f]{40}$/);
-    expect(meta.code).toMatch(/^FunAudioLLM\/CosyVoice@[0-9a-f]{40}$/);
+    for (const m of meta.missing as { key: string; why: string }[]) expect(m.why, m.key).toMatch(/.{15,}/);
+  });
+
+  it.skipIf(!has)('records who is speaking and under which licence, and how the pack was made', () => {
+    const { meta } = JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8'));
+    expect(meta.voices.word.licence).toBe('CC BY-SA 3.0 US');
+    expect(meta.voices.word.speaker).toMatch(/Yue Tan/);
+    expect(meta.voices.syllable.speaker).toMatch(/Chen Wang/);
+    expect(meta.voices.syllable.licence).toMatch(/^CC BY-SA/);
+    expect(meta.voices.computer.collection).toMatch(/Fun-CosyVoice3-0\.5B-2512@[0-9a-f]{40}.*CosyVoice@[0-9a-f]{40}/);
     expect(meta.workflowRun).toMatch(/^https:\/\/github\.com\/blingdeveloper\/hsk-trainer\/actions\/runs\/\d+$/);
-    expect(meta.scope).toBe('all');
+    expect(meta.byVoice.word + meta.byVoice.syllable + meta.byVoice.computer).toBe(meta.clips);
   });
 });

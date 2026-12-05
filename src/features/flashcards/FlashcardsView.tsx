@@ -145,7 +145,7 @@ export default function FlashcardsView() {
           {settings.examDate && ' Cards are scheduled so everything you learn comes round again before your exam date.'}
         </p>
         <p className="mt-1 text-sm text-muted">
-          🔊 plays the word in its syllabus reading, in a computer voice (Fun-CosyVoice 3). On Recognise cards you can listen before showing the answer.
+          🔊 plays the word in its syllabus reading: a native speaker’s recording where one passed the checks, otherwise a computer voice. On Recognise cards you can listen before showing the answer.
         </p>
       </PageHeader>
       <CharsWordsTabs current="cards" />

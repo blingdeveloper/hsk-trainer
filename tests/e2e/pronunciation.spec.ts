@@ -7,8 +7,10 @@ const hsk = JSON.parse(readFileSync('public/packs/core/hsk.json', 'utf8'));
 const charMeanings = (c: string) => Object.keys(index.clips).filter((k) => k.startsWith(`${c}|`)).map((k) => k.split('|')[1]);
 const hasClip = (w: { word: string; pinyin: string }) => `${w.word}|${w.pinyin.split('/')[0].normalize('NFC')}` in index.clips;
 const packed = hsk.words.filter(hasClip) as { n: number; word: string; pinyin: string }[];
-// A two-character word with a clip (学生 if it has one).
-const word = packed.find((w) => w.word === '学生') ?? packed.find((w) => [...w.word].length === 2)!;
+const voiceOf = (w: { word: string; pinyin: string }) => index.clips[`${w.word}|${w.pinyin.split('/')[0].normalize('NFC')}`].voice as string;
+// A two-character word recorded by a native speaker (老师 if it is one), and one in the computer voice.
+const word = packed.find((w) => w.word === '老师' && voiceOf(w) === 'word') ?? packed.find((w) => [...w.word].length === 2 && voiceOf(w) === 'word')!;
+const computerWord = packed.find((w) => voiceOf(w) === 'computer')!;
 const missing = hsk.words.find((w: { word: string; pinyin: string }) => !hasClip(w)) as { n: number; word: string } | undefined;
 
 // Records every clip that starts playing (its length in seconds), without needing speakers.
@@ -25,22 +27,27 @@ async function recordPlayback(page: Page) {
 }
 const played = (page: Page) => page.evaluate(() => (window as unknown as { played: number[] }).played);
 
-test('a word page plays its pronunciation, labelled as a computer voice', async ({ page }) => {
+test('a word page plays its pronunciation and names the speaker', async ({ page }) => {
   await recordPlayback(page);
   await page.goto(`./#/words/${word.n}`);
   const speak = page.getByTestId('speak');
   await expect(speak).toHaveCount(1);
   await expect(speak).toHaveAttribute('aria-label', `Play the pronunciation of ${word.word}`);
-  await expect(speak).toHaveAttribute('title', /computer voice/);
+  await expect(speak).toHaveAttribute('title', 'Pronunciation: native speaker (Yue Tan, audio-cmn)');
   await speak.click();
   await expect.poll(() => played(page)).toHaveLength(1);
   expect((await played(page))[0]).toBeGreaterThan(0.2);
 });
 
+test('a computer-voice clip says so', async ({ page }) => {
+  await page.goto(`./#/words/${computerWord.n}`);
+  await expect(page.getByTestId('speak')).toHaveAttribute('title', 'Pronunciation: computer voice (Fun-CosyVoice 3)');
+});
+
 test('in the word list, the speaker plays without opening the word', async ({ page }) => {
   await recordPlayback(page);
   await page.goto('./#/words');
-  await expect(page.getByText(/computer voice \(Fun-CosyVoice 3\)/)).toBeVisible();
+  await expect(page.getByText(/a native speaker’s recording where one passed the checks, otherwise a computer voice/)).toBeVisible();
   await page.getByTestId('words-filter').fill(word.word);
   const item = page.getByRole('list', { name: 'Words to write' }).getByRole('link').filter({ has: page.locator('.han', { hasText: new RegExp(`^${word.word}$`) }) });
   await item.getByTestId('speak').click();
@@ -96,8 +103,11 @@ test('flashcards: Recognise cards can be heard before the answer; Recall cards o
   await expect(page.getByTestId('card-back').getByTestId('speak')).toHaveCount(1);
 });
 
-test('the voice is credited on Sources & Licences', async ({ page }) => {
+test('the voices are credited on Sources & Licences', async ({ page }) => {
   await page.goto('./#/licences');
+  await expect(page.getByTestId('sources')).toContainText('Yue Tan');
+  await expect(page.getByTestId('sources')).toContainText('Chen Wang');
+  await expect(page.getByTestId('sources')).toContainText('CC BY-SA 3.0 US');
   await expect(page.getByTestId('sources')).toContainText('Fun-CosyVoice 3');
   await expect(page.getByTestId('sources')).toContainText('Apache License 2.0');
 });

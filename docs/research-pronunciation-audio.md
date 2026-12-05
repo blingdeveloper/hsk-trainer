@@ -141,3 +141,20 @@ This replaces the Azure decision above. Azure was dropped in favour of a complet
 - **Quality control:** every clip is checked by speech recognition, retried up to four times, and left out if it never passes.
 
 How it works in detail: `pronunciation-audio.md`.
+
+## Update (2026-12-05): native-speaker recordings first
+
+People reported that some 🔊 clips had wrong tones, distortion, odd voices or too much emotion. A closer check of the computer-voice pack bore this out. Of the 436 clips, 266 passed a new per-syllable tone and delivery check, 103 needed review and 67 failed. For example:
+
+- in 超市 and 电视, shì rose instead of falling;
+- in 大家, jiā dipped;
+- 36 clips were unusually high, an excited delivery.
+
+So the choice was turned round:
+
+- **Native-speaker recordings first:** audio-cmn, Yue Tan's word recordings (CC BY-SA 3.0 US) and Chen Wang's syllable recordings (CC BY-SA). These are option A above. The worry there was that a word file has only one reading. That is handled by checking each recording's tones against the syllabus pinyin, and by using Chen Wang's syllable files, which are named by exact pinyin and tone, for one-syllable clips.
+- **The computer voice only where no recording passes.**
+- **Every clip checked for tones,** not only by speech recognition. A person also looked at every pitch chart.
+- **MeloTTS** (option C) was tried with exact pinyin and tones, and rejected after a 32-word sample.
+
+Result: 501 of 525 clips. 445 are native-speaker recordings and 56 are computer voice; 24 are left out. Details: `pronunciation-audio.md`.

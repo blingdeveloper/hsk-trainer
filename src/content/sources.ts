@@ -63,8 +63,17 @@ export const SOURCES: Source[] = [
     notes: 'Free to use, including commercially, without permission. Only free photos are used, never paid Unsplash+ ones.',
   },
   {
-    name: 'Fun-CosyVoice 3 (FunAudioLLM, Alibaba Tongyi Lab): pronunciation audio',
-    use: 'The 🔊 pronunciation of official HSK 1–2 words and writing characters. A computer voice (the model project\'s own female reference voice), made once for this app and played from the app, offline. Only clips that passed an automatic speech-recognition check are included, so some words have no 🔊 yet.',
+    name: 'audio-cmn: native-speaker recordings by Yue Tan (words) and Chen Wang (syllables)',
+    use: 'Most of the 🔊 pronunciations of official HSK 1–2 words and writing characters. Each recording was checked: the pitch of every syllable against its syllabus tone, distortion and unusual delivery. The 🔊 button names the speaker.',
+    url: 'https://github.com/hugolpz/audio-cmn',
+    licence: 'CC BY-SA 3.0 US (Yue Tan); CC BY-SA (Chen Wang)',
+    licenceUrl: 'https://creativecommons.org/licenses/by-sa/3.0/us/',
+    notes:
+      'Word recordings © 2009 Yue Tan, University of Caen (Shtooka collection cmn-caen-tan); syllable recordings by Chen Wang. Collected by hugolpz/audio-cmn, used at commit f759a0f. The recordings are trimmed and set to an even loudness; nothing else is changed. Under the same licence (CC BY-SA), the audio pack may be shared and changed if it is credited and shared alike. How they were chosen and checked: docs/pronunciation-audio.md in the source code.',
+  },
+  {
+    name: 'Fun-CosyVoice 3 (FunAudioLLM, Alibaba Tongyi Lab): computer-voice pronunciations',
+    use: 'The 🔊 pronunciation of words that have no recording that passed the checks. A computer voice (the model project\'s own female reference voice), made once for this app. The 🔊 button says when a clip is the computer voice.',
     url: 'https://github.com/FunAudioLLM/CosyVoice',
     licence: 'Apache License 2.0',
     licenceUrl: 'https://github.com/FunAudioLLM/CosyVoice/blob/main/LICENSE',

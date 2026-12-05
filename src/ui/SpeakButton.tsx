@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { loadAudioIndex, playClip } from '../lib/audio';
+import { loadAudioIndex, playClip, voiceLabel } from '../lib/audio';
 import { audioKey } from '../lib/audioKey';
 
 /**
@@ -16,8 +16,9 @@ export default function SpeakButton({ text, pinyin, size = 'md', label }: { text
     let live = true;
     loadAudioIndex().then((index) => {
       if (!live) return;
-      setAvailable(!!index?.clips[audioKey(text, first)]);
-      setVoice(index ? 'Fun-CosyVoice 3' : '');
+      const clip = index?.clips[audioKey(text, first)];
+      setAvailable(!!clip);
+      setVoice(clip ? voiceLabel(clip.voice) : '');
     });
     return () => {
       live = false;
@@ -32,7 +33,7 @@ export default function SpeakButton({ text, pinyin, size = 'md', label }: { text
       type="button"
       className={`inline-flex shrink-0 items-center justify-center rounded-full border border-line bg-card align-middle transition hover:border-rose hover:bg-blush ${dims} ${state === 'playing' ? 'border-rose bg-blush' : ''}`}
       aria-label={label ?? `Play the pronunciation of ${text}`}
-      title={`Pronunciation: computer voice${voice ? ` (${voice})` : ''}`}
+      title={`Pronunciation: ${voice}`}
       data-testid="speak"
       onClick={(e) => {
         e.preventDefault();

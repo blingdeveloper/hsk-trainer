@@ -5,23 +5,24 @@
 import { assetUrl } from './assets';
 import { audioKey } from './audioKey';
 
+export type VoiceSource = 'word' | 'syllable' | 'computer';
+
 export interface AudioIndex {
   meta: {
-    provider: string;
-    model: string;
-    code: string;
-    voice: string;
     method: string;
+    voices: Record<VoiceSource, { speaker: string; collection: string; licence: string }>;
     generated: string;
     workflowRun: string;
     clips: number;
     bytes: number;
     sha256: string;
   };
-  clips: Record<
-    string,
-    { offset: number; length: number; sha256: string; text: string; pinyin: string; modelText: string; forced: string[]; unforced: string[]; source: string }
-  >;
+  clips: Record<string, { offset: number; length: number; sha256: string; text: string; pinyin: string; source: string; voice: VoiceSource; from: string }>;
+}
+
+/** How the 🔊 button describes who is speaking. */
+export function voiceLabel(voice: VoiceSource): string {
+  return voice === 'computer' ? 'computer voice (Fun-CosyVoice 3)' : voice === 'word' ? 'native speaker (Yue Tan, audio-cmn)' : 'native speaker (Chen Wang, audio-cmn)';
 }
 
 let indexPromise: Promise<AudioIndex | null> | undefined;

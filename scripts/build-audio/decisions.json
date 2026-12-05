@@ -1,0 +1,364 @@
+{
+ "对不起|duìbuqǐ": {
+  "use": "word",
+  "why": "Checked on the pitch chart: duì falls, bu is light, qǐ is low; the only doubt was the rise at the end of the word"
+ },
+ "高兴|gāoxìng": {
+  "use": "word",
+  "why": "Checked on the pitch chart: gāo is level and high, xìng falls; the checker put the syllable boundary too early"
+ },
+ "今年|jīnnián": {
+  "use": "word",
+  "why": "Checked on the pitch chart: jīn is level and high, nián rises; the checker put the syllable boundary too late"
+ },
+ "卖|mài": {
+  "use": "word",
+  "why": "Checked on the pitch chart: a clear high fall (mài); speech recognition misheard it"
+ },
+ "米饭|mǐfàn": {
+  "use": "word",
+  "why": "Checked on the pitch chart: mǐ is low, fàn falls; the computer clip has a 0.22 s break"
+ },
+ "起床|qǐchuáng": {
+  "use": "word",
+  "why": "Checked on the pitch chart: qǐ is low, chuáng rises"
+ },
+ "热|rè": {
+  "use": "word",
+  "why": "Checked on the pitch chart: a clear high fall; the computer clip rises steeply before it falls"
+ },
+ "这个|zhège": {
+  "use": "word",
+  "why": "Checked on the pitch chart: zhè falls, ge is light; speech recognition misheard it"
+ },
+ "不好意思|bùhǎoyìsi": {
+  "use": "word",
+  "why": "Checked on the pitch chart: bù falls, hǎo is low, yì falls, si is light"
+ },
+ "从小|cóngxiǎo": {
+  "use": "word",
+  "why": "Checked on the pitch chart: cóng rises, xiǎo is low; the checker put the syllable boundary too late"
+ },
+ "酒店|jiǔdiàn": {
+  "use": "word",
+  "why": "Checked on the pitch chart: jiǔ is low, diàn falls"
+ },
+ "面|miàn": {
+  "use": "word",
+  "why": "Checked on the pitch chart: a clear high fall; the syllable recording rises before it falls"
+ },
+ "跑步|pǎobù": {
+  "use": "word",
+  "why": "Checked on the pitch chart: pǎo is low, bù falls"
+ },
+ "前面|qiánmiàn": {
+  "use": "word",
+  "why": "Checked on the pitch chart: qián rises, miàn falls; the checker put the syllable boundary too early"
+ },
+ "肉|ròu": {
+  "use": "word",
+  "why": "Checked on the pitch chart: a clear high fall; the syllable recording rises before it falls"
+ },
+ "怎么样|zěnmeyàng": {
+  "use": "word",
+  "why": "Checked on the pitch chart: zěn is low, me is light, yàng falls"
+ },
+ "有意思|yǒuyìsi": {
+  "use": "word",
+  "why": "Checked on the pitch chart: yǒu is low, yì falls, si is light"
+ },
+ "丈夫|zhàngfu": {
+  "use": "word",
+  "why": "Checked on the pitch chart: zhàng falls, fu is light; speech recognition misheard it"
+ },
+ "杯子|bēizi": {
+  "use": "word",
+  "why": "Checked on the pitch chart: bēi is level and high (not běi), zi is light; speech recognition misheard it"
+ },
+ "好听|hǎotīng": {
+  "use": "word",
+  "why": "Checked on the pitch chart: hǎo is low, tīng is level and high"
+ },
+ "听见|tīngjiàn": {
+  "use": "word",
+  "why": "Checked on the pitch chart: tīng is level and high, jiàn falls"
+ },
+ "有些|yǒuxiē": {
+  "use": "word",
+  "why": "Checked on the pitch chart: yǒu is low, xiē is level and high; in the computer clip xiē rises"
+ },
+ "正在|zhèngzài": {
+  "use": "word",
+  "why": "Checked on the pitch chart: both syllables fall"
+ },
+ "错|cuò": {
+  "use": "word",
+  "why": "Checked on the pitch chart: a clean fall; the syllable recording has only 0.1 s of voice"
+ },
+ "累|lèi": {
+  "use": "word",
+  "why": "Checked on the pitch chart: a fall; the computer clip rises steeply before it falls"
+ },
+ "忘|wàng": {
+  "use": "word",
+  "why": "Checked on the pitch chart: a fall; the syllable recording rises before it falls"
+ },
+ "爸爸|bàba": {
+  "use": "word",
+  "why": "Checked on the pitch chart: bà falls, ba is light; speech recognition misheard it"
+ },
+ "电影院|diànyǐngyuàn": {
+  "use": "word",
+  "why": "Checked on the pitch chart: diàn falls, yǐng is low, yuàn falls"
+ },
+ "女士|nǚshì": {
+  "use": "word",
+  "why": "Checked on the pitch chart: nǚ is low, shì falls"
+ },
+ "事|shì": {
+  "use": "word",
+  "why": "Checked on the pitch chart: a clean fall; the \"rough voice\" flag comes from the hiss of sh"
+ },
+ "是|shì": {
+  "use": "word",
+  "why": "Checked on the pitch chart: a clean fall, the same speaker as 事; the \"rough voice\" flag comes from the hiss of sh"
+ },
+ "他们|tāmen": {
+  "use": "word",
+  "why": "Checked on the pitch chart: tā is level and high, men is light; in the computer clip tā rises"
+ },
+ "学|xué": {
+  "use": "word",
+  "why": "Checked on the pitch chart: a clear rise; the syllable recording stays flat until the very end"
+ },
+ "个子|gèzi": {
+  "use": "word",
+  "why": "Checked on the pitch chart: gè falls, zi is light; speech recognition misheard it"
+ },
+ "记得|jìde": {
+  "use": "word",
+  "why": "Checked on the pitch chart: jì falls, de is light; speech recognition misheard it"
+ },
+ "慢|màn": {
+  "use": "word",
+  "why": "Checked on the pitch chart: a fall; the syllable recording rises before it falls"
+ },
+ "奶奶|nǎinai": {
+  "use": "word",
+  "why": "Checked on the pitch chart: nǎi is low, the light nai is higher, as it is after a third tone"
+ },
+ "万|wàn": {
+  "use": "word",
+  "why": "Checked on the pitch chart: a fall; the syllable recording rises before it falls"
+ },
+ "右|yòu": {
+  "use": "word",
+  "why": "Checked on the pitch chart: a fall; the syllable recording rises before it falls"
+ },
+ "准备|zhǔnbèi": {
+  "use": "word",
+  "why": "Checked on the pitch chart: zhǔn is low, bèi falls"
+ },
+ "吧|ba": {
+  "use": "word",
+  "why": "Checked on the pitch chart: short and level: a light syllable; the computer clip rises like bá"
+ },
+ "们|men": {
+  "use": "word",
+  "why": "Checked on the pitch chart: short and mid: a light syllable; the computer clip is level and high like mēn"
+ },
+ "着|zhe": {
+  "use": "word",
+  "why": "Checked on the pitch chart: short and level: a light syllable; speech recognition misheard it"
+ },
+ "明年|míngnián": {
+  "use": "word",
+  "why": "Checked on the pitch chart: míng rises, nián rises again from low"
+ },
+ "哪个|nǎge": {
+  "use": "word",
+  "why": "Checked on the pitch chart: nǎ is low, ge is light and higher; speech recognition misheard it"
+ },
+ "你们|nǐmen": {
+  "use": "word",
+  "why": "Checked on the pitch chart: nǐ is low, men is light and higher; speech recognition misheard it"
+ },
+ "它们|tāmen": {
+  "use": "word",
+  "why": "Checked on the pitch chart: tā is level and high, men is light; the checker put the syllable boundary too late"
+ },
+ "外|wài": {
+  "use": "word",
+  "why": "Checked on the pitch chart: a fall; the syllable recording rises before it falls"
+ },
+ "椅子|yǐzi": {
+  "use": "word",
+  "why": "Checked on the pitch chart: yǐ is low, zi is light and higher; speech recognition misheard it"
+ },
+ "有的|yǒude": {
+  "use": "word",
+  "why": "Checked on the pitch chart: yǒu is low, de is light and higher"
+ },
+ "那么|nàme": {
+  "use": "word",
+  "why": "Checked on the pitch chart: nà falls, me is light; speech recognition misheard it"
+ },
+ "让|ràng": {
+  "use": "word",
+  "why": "Checked on the pitch chart: a fall; the syllable recording rises before it falls"
+ },
+ "生日|shēngrì": {
+  "use": "word",
+  "why": "Checked on the pitch chart: shēng is level and high, rì falls; speech recognition misheard it"
+ },
+ "下来|xiàlái": {
+  "use": "word",
+  "why": "Checked on the pitch chart: xià falls, lái rises"
+ },
+ "经常|jīngcháng": {
+  "use": "word",
+  "why": "Checked on the pitch chart: jīng is level and high, cháng rises"
+ },
+ "开始|kāishǐ": {
+  "use": "word",
+  "why": "Checked on the pitch chart: kāi is level and high, shǐ is low; the checker put the syllable boundary too late"
+ },
+ "以|yǐ": {
+  "use": "word",
+  "why": "Checked on the pitch chart: a clean low dip; the syllable recording has a pitch glitch in the middle"
+ },
+ "六|liù": {
+  "use": "word",
+  "why": "Checked on the pitch chart: a fall; the syllable recording rises before it falls"
+ },
+ "日|rì": {
+  "use": "word",
+  "why": "Checked on the pitch chart: a fall; the syllable recording rises before it falls"
+ },
+ "鱼|yú": {
+  "use": "syllable",
+  "why": "Checked on the pitch chart: a clean rise; flagged only because it reaches the top of the speaker's range"
+ },
+ "五|wǔ": {
+  "use": "syllable",
+  "why": "Checked on the pitch chart: a clean low dip; \"drawn out\" only because a third tone said alone is long"
+ },
+ "绿色|lǜsè": {
+  "use": "computer",
+  "why": "Checked on the pitch chart: both syllables fall clearly"
+ },
+ "做饭|zuòfàn": {
+  "use": "computer",
+  "why": "Checked on the pitch chart: both syllables fall"
+ },
+ "为什么|wèishénme": {
+  "use": "computer",
+  "why": "Checked on the pitch chart: wèi falls, shén rises from low, me is light; the checker put the syllable boundaries in the wrong places"
+ },
+ "公交车|gōngjiāochē": {
+  "use": null,
+  "why": "Left out after checking the pitch chart: the three level tones step down and chē ends low"
+ },
+ "绿茶|lǜchá": {
+  "use": null,
+  "why": "Left out after checking the pitch chart: chá starts very low and could be heard as a third tone"
+ },
+ "下面|xiàmiàn": {
+  "use": null,
+  "why": "Left out after checking the pitch chart: miàn is said light (xiàmian); the syllabus has xiàmiàn"
+ },
+ "中国|Zhōngguó": {
+  "use": null,
+  "why": "Left out after checking the pitch chart: zhōng is not level"
+ },
+ "开车|kāichē": {
+  "use": null,
+  "why": "Left out after checking the pitch chart: kāi and chē are mid, and chē sinks at the end"
+ },
+ "女孩儿|nǚháir": {
+  "use": null,
+  "why": "Left out after checking the pitch chart: nǚ is level and mid, not low"
+ },
+ "过|guo": {
+  "use": null,
+  "why": "Left out after checking the pitch chart: the recording is the full falling guò, not the light guo"
+ },
+ "超市|chāoshì": {
+  "use": null,
+  "why": "Left out after checking the pitch chart: shì starts with a jump"
+ },
+ "家人|jiārén": {
+  "use": null,
+  "why": "Left out after checking the pitch chart: jiā wobbles and rén dips like a third tone"
+ },
+ "男朋友|nánpéngyou": {
+  "use": null,
+  "why": "Left out after checking the pitch chart: péng starts very low"
+ },
+ "你好|nǐhǎo": {
+  "use": null,
+  "why": "Left out after checking the pitch chart: nǐ falls instead of rising (nǐ changes to ní before hǎo)"
+ },
+ "小朋友|xiǎopéngyǒu": {
+  "use": null,
+  "why": "Left out after checking the pitch chart: in the computer clip péng is level; in the recording yǒu falls from high"
+ },
+ "这儿|zhèr": {
+  "use": null,
+  "why": "Left out after checking the pitch chart: a weak, low fall"
+ },
+ "洗手间|xǐshǒujiān": {
+  "use": null,
+  "why": "Left out after checking the pitch chart: jiān is low"
+ },
+ "药店|yàodiàn": {
+  "use": null,
+  "why": "Left out after checking the pitch chart: yào is level, and there is a break inside the word"
+ },
+ "打电话|dǎdiànhuà": {
+  "use": null,
+  "why": "Left out after checking the pitch chart: diàn rises"
+ },
+ "大学生|dàxuéshēng": {
+  "use": null,
+  "why": "Left out after checking the pitch chart: xué falls"
+ },
+ "学生|xuéshēng": {
+  "use": null,
+  "why": "Left out after checking the pitch chart: in the recording shēng falls; in the computer clip xué is level"
+ },
+ "黑色|hēisè": {
+  "use": null,
+  "why": "Left out after checking the pitch chart: hēi is mid, not high"
+ },
+ "小时候|xiǎoshíhou": {
+  "use": null,
+  "why": "Left out after checking the pitch chart: hou starts high and falls steeply"
+ },
+ "了|le": {
+  "use": null,
+  "why": "Left out after checking the pitch chart: the recording dips and rises like liǎo, not the light le"
+ },
+ "子|zi": {
+  "use": null,
+  "why": "Left out after checking the pitch chart: the recording dips and rises like zǐ, not the light zi"
+ },
+ "地|de": {
+  "use": "word",
+  "from": "的|de",
+  "why": "Checked on the pitch chart: the light de is the same sound for 的, 地 and 得; Yue Tan's recording of 的 is used (her recording of this character is read with a full tone)"
+ },
+ "得|de": {
+  "use": "word",
+  "from": "的|de",
+  "why": "Checked on the pitch chart: the light de is the same sound for 的, 地 and 得; Yue Tan's recording of 的 is used (her recording of this character is read with a full tone)"
+ },
+ "女朋友|nǚpéngyou": {
+  "use": null,
+  "why": "Left out after checking the pitch chart: péng starts very low (the same problem as 男朋友)"
+ },
+ "么|me": {
+  "use": null,
+  "why": "No recording: audio-cmn has none for 么 and the app had no computer clip"
+ }
+}
