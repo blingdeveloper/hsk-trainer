@@ -139,6 +139,31 @@ def equal_spans(times, st, n):
     return [(float(edges[i]), float(edges[i + 1])) for i in range(n)]
 
 
+def _rms_track(y, sr, hop_s=0.005):
+    hop = max(1, int(hop_s * sr))
+    win = hop * 4
+    n = max(1, (len(y) - win) // hop)
+    return np.array([np.sqrt(np.mean(y[i * hop:i * hop + win] ** 2) + 1e-12) for i in range(n)]), hop_s
+
+
+def guess_spans(y, sr, times, st, n):
+    """No timing from the model (a recording): split the voiced part into n syllables, putting each
+    boundary at the quietest moment near where an equal split would put it (syllables meet at a
+    consonant or a dip in loudness)."""
+    spans = equal_spans(times, st, n)
+    if n == 1:
+        return spans
+    rms, hop_s = _rms_track(y, sr)
+    edges = [spans[0][0]] + [b for _, b in spans[:-1]] + [spans[-1][1]]
+    width = (edges[-1] - edges[0]) / n
+    for i in range(1, n):
+        lo, hi = edges[i] - 0.35 * width, edges[i] + 0.35 * width
+        a, b = int(lo / hop_s), min(len(rms), int(hi / hop_s) + 1)
+        if b - a > 2:
+            edges[i] = (a + int(np.argmin(rms[a:b]))) * hop_s + 2 * hop_s
+    return [(float(edges[i]), float(edges[i + 1])) for i in range(n)]
+
+
 def longest_break(y, sr, a, b):
     """Longest near-silent stretch strictly inside the word (a broken or stuttered clip)."""
     seg = y[int(a * sr):int(b * sr)]
@@ -160,7 +185,7 @@ def measure(y, sr, syllables, lo, hi, spans=None):
     times, f = pitch_track(y, sr)
     st = semitones(f)
     if spans is None:
-        spans = equal_spans(times, st, len(allowed))
+        spans = guess_spans(y, sr, times, st, len(allowed))
     sylls = []
     for i, ((a, b), ok) in enumerate(zip(spans, allowed)):
         feats = syllable_features(times, st, a, b, lo, hi)

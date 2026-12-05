@@ -38,7 +38,7 @@ def panel(ax, r):
     ax.set_ylim(0.3, 6.2)
     ax.set_yticks([1, 2, 3, 4, 5])
     ax.tick_params(labelsize=5)
-    title = f"{r['n']:04d} {r['key']}"
+    title = f"{r['n']:04d} {r['key']}" + (f" ({r['source']})" if r.get('source') else '')
     ax.set_title(title, fontsize=7, color=COLOURS.get(r['verdict'], 'k'))
     if r.get('flags'):
         ax.text(0.01, 0.02, '; '.join(r['flags'])[:60], transform=ax.transAxes, fontsize=4.5, color='#c62828')
@@ -47,7 +47,7 @@ def panel(ax, r):
 def main():
     review, out = json.load(open(sys.argv[1], encoding='utf-8')), sys.argv[2]
     os.makedirs(out, exist_ok=True)
-    rows = review['rows']
+    rows = [r for r in review['rows'] if r.get('m')]
     per = 30
     for page in range(0, len(rows), per):
         fig, axes = plt.subplots(6, 5, figsize=(15, 14))

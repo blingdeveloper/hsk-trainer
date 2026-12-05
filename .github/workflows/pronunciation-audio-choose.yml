@@ -1,0 +1,76 @@
+# Chooses one checked recording for every pronunciation clip: native-speaker recordings from
+# audio-cmn (CC BY-SA) first, the computer voice already in the app only where no recording passes.
+# Runs on temporary GitHub machines. How it works: docs/pronunciation-audio.md
+#
+# Safety:
+#  - Runs only when started by hand. Read-only access; the token isn't kept in the checkout. No secrets.
+#  - Outside pieces are pinned: actions and audio-cmn by commit, Python packages by version.
+#  - The machines are thrown away afterwards. The only output is a downloadable artifact.
+name: Pronunciation audio (choose recordings)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pronunciation-audio
+  cancel-in-progress: false
+
+env:
+  CMN_REPO: https://github.com/hugolpz/audio-cmn.git
+  CMN_COMMIT: f759a0f18f27690742957619e1248ed91e9b3f2c
+  SHARDS: 4
+
+jobs:
+  choose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - name: Check out this app
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: List the clips
+        run: |
+          mkdir -p "$RUNNER_TEMP/shard"
+          node scripts/build-audio/clips.mjs > "$RUNNER_TEMP/shard/clips.json"
+      - name: Get audio-cmn's 64 kbit/s recordings at a fixed commit
+        run: |
+          git clone --filter=blob:none --no-checkout "$CMN_REPO" "$RUNNER_TEMP/cmn"
+          cd "$RUNNER_TEMP/cmn"
+          git sparse-checkout set --no-cone '/64k/hsk/' '/64k/syllabs/' '/README.md'
+          git checkout --detach "$CMN_COMMIT"
+          ls 64k/hsk | wc -l; ls 64k/syllabs | wc -l
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.10'
+      - name: Install the checking tools (CPU only)
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg fonts-noto-cjk
+          pip install torch==2.3.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install numpy==1.26.4 openai-whisper==20240930 librosa==0.10.2.post1 pypinyin==0.53.0 \
+            praat-parselmouth==0.4.5 matplotlib==3.7.5 soundfile==0.12.1
+          pip freeze > "$RUNNER_TEMP/shard/pip-freeze.txt"
+      - name: Measure and check every candidate, choose one per clip
+        working-directory: scripts/build-audio
+        run: |
+          python choose.py "$RUNNER_TEMP/shard/clips.json" "$RUNNER_TEMP/cmn/64k" ../../public/packs/audio/index.json \
+            ../../public/packs/audio/clips.bin approved.json "$RUNNER_TEMP/shard/out" "$RUNNER_TEMP/shard/results-${{ matrix.shard }}.json" \
+            ${{ matrix.shard }} "$SHARDS"
+          python sheets.py "$RUNNER_TEMP/shard/results-${{ matrix.shard }}.json" "$RUNNER_TEMP/shard/sheets-${{ matrix.shard }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: choose-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/shard
+          retention-days: 14
