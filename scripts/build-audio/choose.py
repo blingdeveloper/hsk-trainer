@@ -1,12 +1,15 @@
 """Chooses one checked recording for every clip (see docs/pronunciation-audio.md).
 
-For each official word and writing-character reading, the candidates are, in order of preference:
-  1. word      Yue Tan's recording of the word (native speaker, audio-cmn, CC BY-SA 3.0 US)
-  2. syllable  Chen Wang's recording of the exact syllable and tone, for one-syllable clips
-               (native speaker, audio-cmn, CC BY-SA)
-  3. computer  the Fun-CosyVoice 3 clip already in the app (computer voice), if there is one
+For each official word and writing-character reading, the candidates are:
+  word      Yue Tan's recording of the word (native speaker, audio-cmn, CC BY-SA 3.0 US)
+  syllable  Chen Wang's recording of the exact syllable and tone, for one-syllable clips
+            (native speaker, audio-cmn, CC BY-SA)
+  computer  the Fun-CosyVoice 3 clip already in the app (computer voice), if there is one
+in the order word, computer for words, and syllable, word, computer for one-syllable clips (the
+syllable recording is named by its exact pinyin and tone, so its reading is certain).
 Every candidate is measured (analyse.py: each syllable's tone, distortion, unusual delivery compared
-with the same voice's other clips) and checked by speech recognition (check.py). The first candidate
+with the same voice's other clips) and checked by speech recognition (check.py). Every candidate's audio and
+measurements are kept for review. The first candidate
 with the verdict "pass" is used. If none passes, the first "review" candidate is kept aside for a
 person to listen to (it isn't in the app unless approved in approved.json), and otherwise the clip is
 left out.
@@ -112,12 +115,15 @@ for source in SOURCES:
 checker = Checker('medium')
 rows = []
 for n, clip in mine:
-    mine_c = sorted([c for c in cands if c['n'] == n], key=lambda c: SOURCES.index(c['source']))
+    order = ['syllable', 'word', 'computer'] if len(clip['syllables']) == 1 else SOURCES
+    mine_c = sorted([c for c in cands if c['n'] == n], key=lambda c: order.index(c['source']))
     for c in mine_c:
         wav = f"{out_dir}/{n:04d}-{c['source']}.wav"
         sf.write(wav, c['y'], SR)
         c['check'] = checker.check(wav, clip)
-        c['verdict'] = verdict(c['m'], c['flags'], c['check']['recognised'])
+        # A syllable recording is named by its exact pinyin and tone, so what it says is known; speech
+        # recognition is often wrong on one syllable said alone, so for these it is recorded, not required.
+        c['verdict'] = verdict(c['m'], c['flags'], c['check']['recognised'] or c['source'] == 'syllable')
         if approved.get(clip['key']) == c['source'] and c['verdict'] == 'review':
             c['verdict'], c['approvedByListening'] = 'pass', True
     chosen = next((c for c in mine_c if c['verdict'] == 'pass'), None)
@@ -125,9 +131,8 @@ for n, clip in mine:
     keep = chosen or held
     for c in mine_c:
         wav = f"{out_dir}/{n:04d}-{c['source']}.wav"
-        if c is keep:
-            subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', wav, '-ac', '1', '-ar', str(SR), '-b:a', '64k',
-                            f'{out_dir}/{n:04d}.mp3'], check=True)
+        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', wav, '-ac', '1', '-ar', str(SR), '-b:a', '64k',
+                        f"{out_dir}/{n:04d}-{c['source']}.mp3"], check=True)
         os.remove(wav)
     row = {
         'n': n, 'key': clip['key'], 'passed': chosen is not None,
@@ -135,8 +140,8 @@ for n, clip in mine:
         'origin': keep['origin'] if keep else None, 'flags': keep['flags'] if keep else [],
         'check': keep['check'] if keep else None, 'm': keep['m'] if keep else None,
         'approvedByListening': bool(keep and keep.get('approvedByListening')),
-        'candidates': [{'source': c['source'], 'verdict': c['verdict'], 'heard': c['check']['heard'], 'flags': c['flags'],
-                        'tones': [f"{s['tones']}:{s['verdict']}" for s in c['m']['syllables']]} for c in mine_c],
+        'candidates': [{'source': c['source'], 'origin': c['origin'], 'verdict': c['verdict'], 'check': c['check'], 'flags': c['flags'],
+                        'm': c['m'], 'tones': [f"{s['tones']}:{s['verdict']}" for s in c['m']['syllables']]} for c in mine_c],
     }
     rows.append(row)
     print(f"{clip['key']}: {row['verdict']} from {row['source']} | " +

@@ -4,7 +4,7 @@ Each panel: the voice's pitch (dots) on the 1–5 tone scale, the syllable bound
 ideal shape of each expected tone (dashed), and the clip's verdict in the title (green ok, amber
 review, red fail).
 
-Usage: python sheets.py review.json out_dir
+Usage: python sheets.py review.json out_dir [--all]
   review.json: {"rows": [{"key", "verdict", "m": measure(...), "flags": [...]}, ...]}
 """
 import json
@@ -48,6 +48,8 @@ def main():
     review, out = json.load(open(sys.argv[1], encoding='utf-8')), sys.argv[2]
     os.makedirs(out, exist_ok=True)
     rows = [r for r in review['rows'] if r.get('m')]
+    if '--all' in sys.argv:  # every candidate of every clip, not only the one chosen
+        rows = [{'n': r['n'], 'key': r['key'], **c} for r in review['rows'] for c in r.get('candidates', [])]
     per = 30
     for page in range(0, len(rows), per):
         fig, axes = plt.subplots(6, 5, figsize=(15, 14))

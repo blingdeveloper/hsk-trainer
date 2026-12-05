@@ -72,7 +72,7 @@ jobs:
           python choose.py "$RUNNER_TEMP/shard/clips.json" "$RUNNER_TEMP/cmn/64k" ../../public/packs/audio/index.json \
             ../../public/packs/audio/clips.bin approved.json "$RUNNER_TEMP/shard/out" "$RUNNER_TEMP/shard/results-${{ matrix.shard }}.json" \
             ${{ matrix.shard }} "$SHARDS"
-          python sheets.py "$RUNNER_TEMP/shard/results-${{ matrix.shard }}.json" "$RUNNER_TEMP/shard/sheets-${{ matrix.shard }}"
+          python sheets.py "$RUNNER_TEMP/shard/results-${{ matrix.shard }}.json" "$RUNNER_TEMP/shard/sheets-${{ matrix.shard }}" --all
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: choose-shard-${{ matrix.shard }}
